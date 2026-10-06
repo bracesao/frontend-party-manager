@@ -1,7 +1,12 @@
 import React from 'react';
 
 // Definimos as opções de estilo permitidas
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'danger'
+  | 'registration';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 // Estendemos as propriedades nativas de um botão HTML (<button>)
@@ -29,14 +34,20 @@ export const Button: React.FC<ButtonProps> = ({
     // Mapeamento de variantes visuais
     const variants: Record<ButtonVariant, string> = {
         primary:
-            'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
+            'bg-[#30483E] text-white hover:bg-[#1d2d27] focus:ring-[#2B4038]',
+
+        registration:
+            'bg-[#ba5a3a] text-white hover:bg-[#9f4c31] focus:ring-[#ba5a3a]',
+
         secondary:
             'bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-500',
+
         outline:
             'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-blue-500',
+
         danger:
             'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-    };
+};
 
     // Mapeamento de tamanhos
     const sizes: Record<ButtonSize, string> = {
