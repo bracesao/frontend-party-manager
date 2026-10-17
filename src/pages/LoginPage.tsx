@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import {
   ArrowRight,
@@ -12,11 +11,12 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
 export function LoginPage() {
-  const [submitted, setSubmitted] = useState(false)
+  const navigate = useNavigate()
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitted(true)
+    sessionStorage.setItem('party-manager-authenticated', 'true')
+    navigate('/dashboard', { replace: true })
   }
 
   return (
@@ -154,14 +154,6 @@ export function LoginPage() {
               <ArrowRight size={18} />
             </Button>
 
-            {submitted && (
-              <p
-                className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700"
-                role="status"
-              >
-                Dados prontos para autenticação.
-              </p>
-            )}
           </form>
 
           <div className="mt-8 space-y-3 border-t border-black/10 pt-6">
