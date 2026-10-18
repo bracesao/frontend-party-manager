@@ -5,6 +5,7 @@ import { PanelPage } from '@/pages/PanelPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
 import { InventoryPage } from '@/pages/InventoryPage'
+import { ReservationsPage } from '@/pages/ReservationsPage'
 
 function ProtectedRoutes() {
   const isAuthenticated =
@@ -17,7 +18,7 @@ function ProtectedRoutes() {
   return <AppLayout />
 }
 
-function App() {
+export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -29,6 +30,8 @@ function App() {
         path="/registro-colaborador"
         element={<RegistroColaboradorPage />}
       />
+      
+      {/* Rotas Protegidas pelo Layout Principal */}
       <Route element={<ProtectedRoutes />}>
         <Route
           path="/dashboard"
@@ -39,18 +42,13 @@ function App() {
             />
           }
         />
-        <Route
-          path="/inventario"
-          element={<InventoryPage />}
+        <Route 
+          path="/inventario" 
+          element={<InventoryPage />} 
         />
         <Route
           path="/reservas"
-          element={
-            <PanelPage
-              title="Reservas"
-              description="Acompanhe reservas e disponibilidade de equipamentos."
-            />
-          }
+          element={<ReservationsPage />}
         />
         <Route
           path="/tarefas"
@@ -89,9 +87,9 @@ function App() {
           }
         />
       </Route>
+
+      {/* Rota Fallback para URLs inválidas */}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )
-}
-
-export default App 
+} 
