@@ -9,6 +9,7 @@ import { ReservationsPage } from '@/pages/ReservationsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { CustomersPage } from '@/pages/CustomersPage'
 import { PackagesPage } from '@/pages/PackagesPage'
+import { PaymentsPage } from '@/pages/PaymentsPage'
 
 function ProtectedRoutes() {
   const isAuthenticated =
@@ -50,6 +51,7 @@ export default function App() {
         />
         <Route path="/clientes" element={<CustomersPage />} />
         <Route path="/pacotes" element={<PackagesPage />} />
+        <Route path="/pagamentos" element={<PaymentsPage />} />
         <Route
           path="/tarefas"
           element={
