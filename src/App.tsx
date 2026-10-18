@@ -6,6 +6,7 @@ import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
 import { InventoryPage } from '@/pages/InventoryPage'
 import { ReservationsPage } from '@/pages/ReservationsPage'
+import { DashboardPage } from '@/pages/DashboardPage'
 
 function ProtectedRoutes() {
   const isAuthenticated =
@@ -35,12 +36,7 @@ export default function App() {
       <Route element={<ProtectedRoutes />}>
         <Route
           path="/dashboard"
-          element={
-            <PanelPage
-              title="Dashboard"
-              description="Tenha uma visão geral da operação dos seus eventos."
-            />
-          }
+          element={<DashboardPage />}
         />
         <Route 
           path="/inventario" 

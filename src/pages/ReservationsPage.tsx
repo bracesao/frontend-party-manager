@@ -7,9 +7,7 @@ import {
   Clock, 
   CheckCircle2, 
   XCircle, 
-  AlertCircle,
   User,
-  Package,
   ArrowUpRight,
   Eye
 } from 'lucide-react'
