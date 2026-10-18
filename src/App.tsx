@@ -4,6 +4,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { PanelPage } from '@/pages/PanelPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
+import { InventoryPage } from '@/pages/InventoryPage'
 
 function ProtectedRoutes() {
   const isAuthenticated =
@@ -40,12 +41,7 @@ function App() {
         />
         <Route
           path="/inventario"
-          element={
-            <PanelPage
-              title="Inventário"
-              description="Consulte e organize os materiais disponíveis."
-            />
-          }
+          element={<InventoryPage />}
         />
         <Route
           path="/reservas"
