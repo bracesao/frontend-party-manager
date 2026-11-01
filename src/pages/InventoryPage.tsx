@@ -15,6 +15,7 @@ import {
   XCircle
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 interface MaterialUnit {
   id: string
@@ -177,27 +178,17 @@ export function InventoryPage() {
 
   return (
     <div className="modern-page mx-auto max-w-7xl space-y-8">
-      <div className="flex flex-col gap-4 border-b border-black/5 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Package size={16} /> Gestão de Inventário e Ativos
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
-            Catálogo e Unidades Físicas
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gira os tipos de materiais e o estado individual de cada unidade física.
-          </p>
-        </div>
-
-        <Button 
+      <ModernPageHeader
+        eyebrow="Gestão de inventário e ativos"
+        title="Tudo o que possui, sob controlo."
+        description="Gira materiais, unidades físicas e disponibilidade num só lugar."
+        icon={Package}
+        action={(
+          <Button
           onClick={() => setIsNewMaterialModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Novo Material</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Novo material </Button>
+        )}
+      />
 
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-white p-4 rounded-xl border border-emerald-900/10 shadow-xs">
         <div className="relative flex-1">

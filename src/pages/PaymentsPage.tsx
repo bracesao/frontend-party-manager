@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 import type { LucideIcon } from 'lucide-react'
 
 type PaymentMethod = 'TRANSFER' | 'MULTICAIXA'
@@ -176,26 +177,18 @@ export function PaymentsPage() {
 
   return (
     <div className="modern-page space-y-8">
-      <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
-            Controlo financeiro
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
-            Pagamentos e recibos
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-[#6b706b]">
-            Valide comprovativos e feche o ciclo financeiro das reservas.
-          </p>
-        </div>
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"
-        >
-          <Plus size={18} />
-          Registar pagamento
-        </Button>
-      </div>
+      <ModernPageHeader
+        eyebrow="Controlo financeiro"
+        title="Pagamentos claros, decisões rápidas."
+        description="Valide comprovativos e feche o ciclo financeiro das reservas com confiança."
+        icon={CircleDollarSign}
+        action={(
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Plus size={18} />
+            Registar pagamento
+          </Button>
+        )}
+      />
 
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Resumo financeiro">
         {[

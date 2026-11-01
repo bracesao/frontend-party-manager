@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckSquare, Plus, Clock, CheckCircle2, AlertCircle, User, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 interface Task {
   id: string
@@ -84,27 +85,17 @@ export function TasksPage() {
 
   return (
     <div className="modern-page mx-auto max-w-7xl space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <CheckSquare size={16} /> Operações e Tarefas
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
-            Gestão de Tarefas da Equipa
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Organize as entregas, montagens e logística de cada evento.
-          </p>
-        </div>
-
-        <Button 
+      <ModernPageHeader
+        eyebrow="Operações e tarefas"
+        title="A equipa alinhada, o evento impecável."
+        description="Organize entregas, montagens e logística de cada evento num fluxo simples."
+        icon={CheckSquare}
+        action={(
+          <Button
           onClick={() => setIsModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Nova Tarefa</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Nova tarefa </Button>
+        )}
+      />
 
       {/* Quadro de Tarefas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

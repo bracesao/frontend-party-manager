@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, Layers3, PackagePlus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 interface PackageMaterial {
   materialName: string
@@ -90,26 +91,18 @@ export function PackagesPage() {
 
   return (
     <div className="modern-page space-y-8">
-      <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
-            Catálogo comercial
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
-            Eventos e pacotes
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-[#6b706b]">
-            Crie combinações pré-definidas de materiais para acelerar as reservas.
-          </p>
-        </div>
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"
-        >
-          <Plus size={18} />
-          Novo pacote
-        </Button>
-      </div>
+      <ModernPageHeader
+        eyebrow="Catálogo comercial"
+        title="Pacotes prontos para vender melhor."
+        description="Crie combinações pré-definidas de materiais para acelerar cada reserva."
+        icon={Layers3}
+        action={(
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Plus size={18} />
+            Novo pacote
+          </Button>
+        )}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {packages.map((materialPackage) => (

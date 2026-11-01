@@ -126,7 +126,7 @@ export function LoginPage() {
               type="email"
               name="email"
               label="Email"
-              placeholder="nome@empresa.pt"
+              placeholder="nome@empresa.ao"
               autoComplete="email"
               autoFocus
             />

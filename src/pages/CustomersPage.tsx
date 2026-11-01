@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 interface ContactHistory {
   id: string
@@ -120,26 +121,17 @@ export function CustomersPage() {
 
   return (
     <div className="modern-page space-y-8">
-      <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
-            Base de clientes
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
-            Clientes
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-[#6b706b]">
-            Registe os clientes e acompanhe o histórico de contactos.
-          </p>
-        </div>
-        <Button
+      <ModernPageHeader
+        eyebrow="Base de clientes"
+        title="Relações que fazem o negócio crescer."
+        description="Registe clientes, acompanhe contactos e mantenha cada relação próxima."
+        icon={UserRound}
+        action={(
+          <Button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"
-        >
-          <Plus size={18} />
-          Novo cliente
-        </Button>
-      </div>
+          > <Plus size={18} /> Novo cliente </Button>
+        )}
+      />
 
       <div className="flex items-center gap-3 rounded-xl border border-black/5 bg-white px-4 py-3 shadow-sm">
         <Search size={18} className="text-[#6b706b]" />

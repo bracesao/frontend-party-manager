@@ -12,6 +12,7 @@ import {
   Eye
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 // Interface alinhada com o modelo de dados (RESERVATION e RESERVATION_ITEM)
 export interface ReservationItem {
@@ -191,28 +192,17 @@ export function ReservationsPage() {
   return (
     <div className="modern-page mx-auto max-w-7xl space-y-8">
       
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Calendar size={16} /> Gestão de Eventos e Agendamentos
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
-            Reservas e Alugueres
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Acompanhe o estado das reservas, clientes e disponibilidade de datas.
-          </p>
-        </div>
-
-        <Button 
+      <ModernPageHeader
+        eyebrow="Gestão de eventos e agendamentos"
+        title="Cada evento, no momento certo."
+        description="Acompanhe reservas, clientes e disponibilidade de datas sem perder nenhum detalhe."
+        icon={Calendar}
+        action={(
+          <Button
           onClick={() => setIsNewModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Nova Reserva</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Nova reserva </Button>
+        )}
+      />
 
       {/* Barra de Pesquisa e Filtros */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-white p-4 rounded-xl border border-emerald-900/10 shadow-xs">
