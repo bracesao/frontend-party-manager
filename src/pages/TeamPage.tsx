@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Users, Plus, Shield, Mail, Phone, Trash2 } from 'lucide-react'
+import { Users, Plus, Mail, Phone, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
 interface TeamMember {
@@ -54,13 +54,13 @@ export function TeamPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
             <Users size={16} /> Recursos Humanos e Equipa
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
+          <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
             Colaboradores e Responsabilidades
           </h1>
           <p className="text-sm text-slate-600 mt-1">

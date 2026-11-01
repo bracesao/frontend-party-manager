@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/pages/LoginPage'
-import { PanelPage } from '@/pages/PanelPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
 import { InventoryPage } from '@/pages/InventoryPage'

@@ -38,9 +38,9 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f2f0e9] font-manrope text-[#20231f]">
+    <div className="min-h-dvh bg-[#f2f0e9] font-manrope text-[#20231f]">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-emerald-950 px-4 py-6 text-white transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,88vw)] flex-col bg-[#263a32] px-4 py-6 text-white shadow-2xl transition-transform duration-200 md:translate-x-0 md:shadow-none ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -66,7 +66,7 @@ export function AppLayout() {
           </button>
         </div>
 
-        <nav className="mt-12 flex-1 space-y-1" aria-label="Navegação principal">
+        <nav className="mt-10 flex-1 space-y-1" aria-label="Navegação principal">
           {navigation.map(({ label, to, icon: Icon }) => (
             <NavLink
               key={to}
@@ -75,7 +75,7 @@ export function AppLayout() {
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${
                   isActive
-                    ? 'bg-white/15 text-white'
+                    ? 'bg-white/15 text-white shadow-sm'
                     : 'text-white/65 hover:bg-white/10 hover:text-white'
                 }`
               }
@@ -122,7 +122,7 @@ export function AppLayout() {
       )}
 
       <div className="md:pl-64">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-black/5 bg-[#f2f0e9]/95 px-6 backdrop-blur sm:px-10">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/5 bg-[#f2f0e9]/95 px-4 backdrop-blur sm:h-20 sm:px-10">
           <button
             type="button"
             className="rounded-lg p-2 text-[#263a32] hover:bg-black/5 md:hidden"
@@ -135,7 +135,7 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold">Olá, equipa</p>
-              <p className="text-xs text-[#6b706b]">Gestor de eventos</p>
+              <p className="text-xs text-[#6b706b]">Gestor de eventos · Luanda</p>
             </div>
             <div className="grid size-10 place-items-center rounded-full bg-[#30483e] text-sm font-bold text-white">
               GE
@@ -143,7 +143,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="min-h-[calc(100vh-5rem)] px-6 py-8 sm:px-10">
+        <main className="min-h-[calc(100dvh-4rem)] px-4 py-6 sm:min-h-[calc(100dvh-5rem)] sm:px-10 sm:py-8">
           <Outlet />
         </main>
       </div>

@@ -6,3 +6,97 @@
     --font-manrope: 'Manrope', sans-serif;
     --font-mono: 'DM Mono', monospace;
 }
+
+@layer base {
+    :root {
+        color: #20231f;
+        background: #f2f0e9;
+        font-family: 'Manrope', sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+    }
+
+    @layer components {
+        .modern-page {
+            position: relative;
+        }
+
+        .modern-page > div:first-child {
+            border-color: rgb(32 35 31 / 8%);
+        }
+
+        .modern-page h1 {
+            letter-spacing: -0.045em;
+        }
+
+        .modern-page article,
+        .modern-page section:not([aria-label]) {
+            border-color: rgb(32 35 31 / 7%);
+            border-radius: 1.25rem;
+            box-shadow: 0 8px 24px rgb(38 58 50 / 4%);
+        }
+
+        .modern-page article {
+            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+        }
+
+        .modern-page article:hover {
+            border-color: rgb(48 72 62 / 16%);
+            box-shadow: 0 14px 30px rgb(38 58 50 / 8%);
+        }
+
+        .modern-page input:not([type='checkbox']),
+        .modern-page select,
+        .modern-page textarea {
+            border-radius: 0.75rem;
+            border-color: rgb(32 35 31 / 12%);
+            background-color: rgb(248 249 246 / 80%);
+            transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+        }
+
+        .modern-page input:not([type='checkbox']):focus,
+        .modern-page select:focus,
+        .modern-page textarea:focus {
+            border-color: #648e72;
+            background-color: white;
+            box-shadow: 0 0 0 4px rgb(100 142 114 / 12%);
+            outline: none;
+        }
+
+        .modern-page table thead {
+            background: linear-gradient(90deg, rgb(48 72 62 / 7%), rgb(48 72 62 / 2%));
+        }
+
+        .modern-page table tbody tr {
+            transition: background-color 160ms ease;
+        }
+
+        .modern-page table tbody tr:hover {
+            background-color: rgb(48 72 62 / 3%);
+        }
+    }
+
+    body {
+        min-width: 320px;
+        min-height: 100dvh;
+        margin: 0;
+        background: #f2f0e9;
+    }
+
+    button,
+    a,
+    input,
+    select,
+    textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        outline: 3px solid rgb(48 72 62 / 24%);
+        outline-offset: 2px;
+    }
+}

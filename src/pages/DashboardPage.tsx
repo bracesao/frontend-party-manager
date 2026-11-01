@@ -148,7 +148,7 @@ export function DashboardPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
       <div>
         <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
           Party manager

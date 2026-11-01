@@ -22,7 +22,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
       
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
@@ -30,7 +30,7 @@ export function SettingsPage() {
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
             <Settings size={16} /> Configurações do Sistema
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
+          <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
             Definições da Conta e Empresa
           </h1>
           <p className="text-sm text-slate-600 mt-1">

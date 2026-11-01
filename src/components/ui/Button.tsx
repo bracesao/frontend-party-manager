@@ -29,21 +29,21 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
     // Estilos base partilhados por todos os botões
     const baseStyles =
-        'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer active:scale-[0.98]';
 
     // Mapeamento de variantes visuais
     const variants: Record<ButtonVariant, string> = {
         primary:
-            'bg-[#30483E] text-white hover:bg-[#1d2d27] focus:ring-[#2B4038]',
+            'bg-[#30483E] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#1d2d27] hover:shadow-md focus:ring-[#2B4038]',
 
         registration:
-            'bg-[#ba5a3a] text-white hover:bg-[#9f4c31] focus:ring-[#ba5a3a]',
+            'bg-[#ba5a3a] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#9f4c31] hover:shadow-md focus:ring-[#ba5a3a]',
 
         secondary:
-            'bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-500',
+            'bg-gray-600 text-white shadow-sm hover:bg-gray-700 hover:shadow-md focus:ring-gray-500',
 
         outline:
-            'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-blue-500',
+            'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-blue-500',
 
         danger:
             'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',

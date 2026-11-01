@@ -1,10 +1,13 @@
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { FormEvent } from 'react'
 import {
   ArrowRight,
   CalendarDays,
+  Eye,
+  EyeOff,
   LockKeyhole,
   Mail,
+  ShieldCheck,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
@@ -12,6 +15,7 @@ import { Input } from '@/components/ui/Input'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const [showPassword, setShowPassword] = useState(false)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -20,12 +24,12 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen bg-[#f2f0e9] font-manrope lg:grid-cols-[minmax(340px,0.9fr)_minmax(520px,1.1fr)]">
+    <main className="grid min-h-dvh bg-[#f2f0e9] font-manrope lg:grid-cols-[minmax(340px,0.9fr)_minmax(520px,1.1fr)]">
 
       {/* Área visual */}
       <section
         className="
-          relative hidden min-h-screen overflow-hidden
+          relative hidden min-h-dvh overflow-hidden
           bg-[#263a32] p-[42px]
           text-[#f9f8f3]
           lg:flex lg:flex-col lg:justify-between
@@ -83,19 +87,28 @@ export function LoginPage() {
       </section>
 
       {/* Formulário */}
-      <section className="relative flex min-h-screen items-center justify-center bg-[#f2f0e9] px-6 py-12 sm:px-10">
-        <div className="w-full max-w-[480px]">
+      <section className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
+        <div className="relative z-10 w-full max-w-[480px]">
 
-          <p className="mb-10 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#263a32] lg:hidden">
-            party manager
-          </p>
+          <div className="mb-10 flex items-center justify-between lg:hidden">
+            <div className="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#263a32]">
+              <span className="grid size-8 place-items-center rounded-full border border-[#263a32]/40">
+                <CalendarDays size={16} strokeWidth={2.5} />
+              </span>
+              <span>party manager</span>
+            </div>
+
+            <span className="rounded-full border border-[#263a32]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#263a32]/60">
+              Acesso
+            </span>
+          </div>
 
           <div className="mb-8">
             <p className="mb-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#263a32]">
               Bem-vindo de volta
             </p>
 
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
+            <h2 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
               Entrar na conta
             </h2>
 
@@ -115,16 +128,30 @@ export function LoginPage() {
               label="Email"
               placeholder="nome@empresa.pt"
               autoComplete="email"
+              autoFocus
             />
 
-            <Input
-              required
-              type="password"
-              name="password"
-              label="Password"
-              placeholder="Introduza a sua password"
-              autoComplete="current-password"
-            />
+            <div className="relative">
+              <Input
+                required
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                label="Palavra-passe"
+                placeholder="Introduza a sua palavra-passe"
+                autoComplete="current-password"
+                className="pr-12"
+              />
+
+              <button
+                type="button"
+                className="absolute right-3 top-[34px] rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-[#263a32] focus:outline-none focus:ring-2 focus:ring-[#30483E]/30"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
 
             <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <label className="flex cursor-pointer items-center gap-2 text-[#6b706b]">
@@ -156,6 +183,11 @@ export function LoginPage() {
 
           </form>
 
+          <div className="mt-7 flex items-center gap-2 text-xs text-[#6b706b]">
+            <ShieldCheck size={16} className="text-[#263a32]" aria-hidden="true" />
+            <span>Os seus dados estão protegidos.</span>
+          </div>
+
           <div className="mt-8 space-y-3 border-t border-black/10 pt-6">
             <p className="text-sm text-[#6b706b]">
               Ainda não tem acesso?{' '}
@@ -179,6 +211,11 @@ export function LoginPage() {
           </div>
 
         </div>
+
+        <div
+          className="absolute -bottom-16 -right-16 size-56 rounded-full border border-[#263a32]/[0.06]"
+          aria-hidden="true"
+        />
 
         <div
           className="absolute bottom-6 right-6 flex gap-3 text-[#263a32]/20"

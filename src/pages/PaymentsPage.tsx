@@ -175,7 +175,7 @@ export function PaymentsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="modern-page space-y-8">
       <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
