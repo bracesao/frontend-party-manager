@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3,
   CalendarDays,
   ClipboardList,
   ContactRound,
@@ -35,7 +34,6 @@ const navigationGroups = [
       { label: 'Clientes', to: '/clientes', icon: ContactRound },
       { label: 'Pacotes', to: '/pacotes', icon: Shapes },
       { label: 'Pagamentos', to: '/pagamentos', icon: ReceiptText },
-      { label: 'Relatórios', to: '/relatorios', icon: BarChart3 },
     ],
   },
   {

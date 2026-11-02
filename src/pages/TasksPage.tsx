@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { CheckSquare, Plus, Clock, CheckCircle2, AlertCircle, User, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface Task {
   id: string
@@ -46,12 +48,16 @@ const INITIAL_TASKS: Task[] = [
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [pendingDeletion, setPendingDeletion] = useState<(() => void) | null>(null)
 
   const [title, setTitle] = useState('')
   const [event, setEvent] = useState('')
   const [assignee, setAssignee] = useState('')
   const [dueDate, setDueDate] = useState('')
   const priority: Task['priority'] = 'MEDIUM'
+  const closeModal = useCallback(() => setIsModalOpen(false), [])
+
+  useDismissibleModal(isModalOpen, closeModal)
 
   function handleCreateTask(e: React.FormEvent) {
     e.preventDefault()
@@ -80,7 +86,10 @@ export function TasksPage() {
   }
 
   function handleDeleteTask(id: string) {
-    setTasks(tasks.filter((t) => t.id !== id))
+    setPendingDeletion(() => () => {
+      setTasks((current) => current.filter((task) => task.id !== id))
+      setPendingDeletion(null)
+    })
   }
 
   return (
@@ -204,7 +213,9 @@ export function TasksPage() {
 
       {/* Modal Nova Tarefa */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-md p-6 relative space-y-4">
             <h2 className="text-lg font-bold text-emerald-950">Criar Nova Tarefa</h2>
             <form onSubmit={handleCreateTask} className="space-y-3 text-xs">
@@ -233,6 +244,13 @@ export function TasksPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletion !== null}
+        message="Tem a certeza de que pretende eliminar esta tarefa?"
+        onConfirm={() => pendingDeletion?.()}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   )
 }

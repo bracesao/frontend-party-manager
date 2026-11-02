@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { 
   Calendar, 
   Plus, 
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 // Interface alinhada com o modelo de dados (RESERVATION e RESERVATION_ITEM)
 export interface ReservationItem {
@@ -91,6 +92,11 @@ export function ReservationsPage() {
   // Modais
   const [isNewModalOpen, setIsNewModalOpen] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null)
+  const closeNewModal = useCallback(() => setIsNewModalOpen(false), [])
+  const closeReservationDetails = useCallback(() => setSelectedReservation(null), [])
+
+  useDismissibleModal(isNewModalOpen, closeNewModal)
+  useDismissibleModal(selectedReservation !== null, closeReservationDetails)
 
   // Formulário Nova Reserva
   const [clientName, setClientName] = useState('')
@@ -304,7 +310,9 @@ export function ReservationsPage() {
 
       {/* MODAL: VER DETALHES DA RESERVA */}
       {selectedReservation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeReservationDetails()
+        }}>
           <div className="bg-white rounded-2xl shadow-2xl border border-emerald-900/10 w-full max-w-xl p-6 sm:p-8 relative space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
@@ -408,7 +416,9 @@ export function ReservationsPage() {
 
       {/* MODAL: CRIAR NOVA RESERVA */}
       {isNewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeNewModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-lg p-6 sm:p-8 relative space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-xl font-bold text-emerald-950 flex items-center gap-2">

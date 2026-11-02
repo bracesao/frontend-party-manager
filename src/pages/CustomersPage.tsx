@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   CalendarDays,
   Mail,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface ContactHistory {
   id: string
@@ -79,6 +80,11 @@ export function CustomersPage() {
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [location, setLocation] = useState('')
+  const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
+  const closeCustomerHistory = useCallback(() => setSelectedCustomer(null), [])
+
+  useDismissibleModal(isModalOpen, closeCreateModal)
+  useDismissibleModal(selectedCustomer !== null, closeCustomerHistory)
 
   const filteredCustomers = useMemo(
     () =>
@@ -193,7 +199,9 @@ export function CustomersPage() {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeCreateModal()
+        }}>
           <form
             onSubmit={handleCreateCustomer}
             className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
@@ -236,7 +244,9 @@ export function CustomersPage() {
       )}
 
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeCustomerHistory()
+        }}>
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>

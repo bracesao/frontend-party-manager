@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ReportsPage } from '@/pages/ReportsPage'
 
 type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'IN_PREPARATION' | 'DELIVERED'
 
@@ -261,6 +262,8 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      <ReportsPage />
     </div>
   )
 }

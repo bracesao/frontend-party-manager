@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   BriefcaseBusiness,
   Mail,
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface TeamMember {
   id: string
@@ -50,6 +52,10 @@ export function TeamPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [department, setDepartment] = useState('Logística')
+  const [pendingDeletion, setPendingDeletion] = useState<(() => void) | null>(null)
+  const closeModal = useCallback(() => setIsModalOpen(false), [])
+
+  useDismissibleModal(isModalOpen, closeModal)
 
   const filteredTeam = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
@@ -91,7 +97,10 @@ export function TeamPage() {
   }
 
   function handleDeleteMember(id: string) {
-    setTeam((current) => current.filter((member) => member.id !== id))
+    setPendingDeletion(() => () => {
+      setTeam((current) => current.filter((member) => member.id !== id))
+      setPendingDeletion(null)
+    })
   }
 
   return (
@@ -191,7 +200,9 @@ export function TeamPage() {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" role="presentation">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" role="presentation" onClick={(event) => {
+          if (event.target === event.currentTarget) closeModal()
+        }}>
           <form
             onSubmit={handleAddMember}
             className="w-full max-w-lg rounded-2xl border border-black/5 bg-white p-6 shadow-2xl"
@@ -241,6 +252,13 @@ export function TeamPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletion !== null}
+        message="Tem a certeza de que pretende remover este colaborador?"
+        onConfirm={() => pendingDeletion?.()}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   )
 }

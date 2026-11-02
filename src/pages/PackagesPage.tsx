@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { CheckCircle2, Layers3, PackagePlus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface PackageMaterial {
   materialName: string
@@ -58,6 +60,17 @@ export function PackagesPage() {
   const [selectedMaterials, setSelectedMaterials] = useState<PackageMaterial[]>([
     { materialName: MATERIALS[0], quantity: 1 },
   ])
+  const [pendingDeletion, setPendingDeletion] = useState<(() => void) | null>(null)
+  const closeModal = useCallback(() => setIsModalOpen(false), [])
+
+  useDismissibleModal(isModalOpen, closeModal)
+
+  function requestMaterialRemoval(index: number) {
+    setPendingDeletion(() => () => {
+      setSelectedMaterials((current) => current.filter((_, materialIndex) => materialIndex !== index))
+      setPendingDeletion(null)
+    })
+  }
 
   function updateMaterial(index: number, field: 'materialName' | 'quantity', value: string) {
     setSelectedMaterials((current) =>
@@ -143,7 +156,9 @@ export function PackagesPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeModal()
+        }}>
           <form onSubmit={handleCreatePackage} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-start justify-between">
               <div>
@@ -188,10 +203,15 @@ export function PackagesPage() {
                       </select>
                       <input type="number" min="1" value={material.quantity} onChange={(event) => updateMaterial(index, 'quantity', event.target.value)} className="w-20 rounded-lg border border-black/10 px-3 py-2 text-sm" aria-label={`Quantidade de ${material.materialName}`} />
                       {selectedMaterials.length > 1 && (
-                        <button type="button" onClick={() => setSelectedMaterials((current) => current.filter((_, materialIndex) => materialIndex !== index))} aria-label="Remover material">
+                        <button
+                          type="button"
+                          onClick={() => requestMaterialRemoval(index)}
+                          aria-label="Remover material"
+                        >
                           <X size={17} className="text-[#6b706b]" />
                         </button>
                       )}
+
                     </div>
                   ))}
                 </div>
@@ -203,6 +223,13 @@ export function PackagesPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletion !== null}
+        message="Tem a certeza de que pretende remover este material do pacote?"
+        onConfirm={() => pendingDeletion?.()}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   )
 }

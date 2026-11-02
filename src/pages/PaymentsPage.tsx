@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 import type { LucideIcon } from 'lucide-react'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 type PaymentMethod = 'TRANSFER' | 'MULTICAIXA'
 type PaymentStatus = 'PENDING' | 'VALIDATED'
@@ -107,6 +108,11 @@ export function PaymentsPage() {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
   const [proofName, setProofName] = useState('')
+  const closePaymentModal = useCallback(() => setIsModalOpen(false), [])
+  const closeReceiptModal = useCallback(() => setSelectedReceipt(null), [])
+
+  useDismissibleModal(isModalOpen, closePaymentModal)
+  useDismissibleModal(selectedReceipt !== null, closeReceiptModal)
 
   function resetForm() {
     setReservationCode('')
@@ -270,7 +276,9 @@ export function PaymentsPage() {
       </section>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closePaymentModal()
+        }}>
           <form onSubmit={handleCreatePayment} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-start justify-between">
               <div>
@@ -326,7 +334,9 @@ export function PaymentsPage() {
       )}
 
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeReceiptModal()
+        }}>
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-start justify-between">
               <div>
