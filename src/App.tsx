@@ -10,6 +10,10 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { CustomersPage } from '@/pages/CustomersPage'
 import { PackagesPage } from '@/pages/PackagesPage'
 import { PaymentsPage } from '@/pages/PaymentsPage'
+import { TasksPage } from '@/pages/TasksPage'
+import { TeamPage } from '@/pages/TeamPage'
+import { ReportsPage } from '@/pages/ReportsPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 
 function ProtectedRoutes() {
   const isAuthenticated =
@@ -52,46 +56,14 @@ export default function App() {
         <Route path="/clientes" element={<CustomersPage />} />
         <Route path="/pacotes" element={<PackagesPage />} />
         <Route path="/pagamentos" element={<PaymentsPage />} />
-        <Route
-          path="/tarefas"
-          element={
-            <PanelPage
-              title="Tarefas"
-              description="Organize o trabalho da equipa para cada evento."
-            />
-          }
-        />
-        <Route
-          path="/equipa"
-          element={
-            <PanelPage
-              title="Equipa"
-              description="Gira os colaboradores e as suas responsabilidades."
-            />
-          }
-        />
-        <Route
-          path="/relatorios"
-          element={
-            <PanelPage
-              title="Relatórios"
-              description="Analise o desempenho e os resultados dos seus eventos."
-            />
-          }
-        />
-        <Route
-          path="/definicoes"
-          element={
-            <PanelPage
-              title="Definições"
-              description="Configure as preferências da sua conta."
-            />
-          }
-        />
+        <Route path="/tarefas" element={<TasksPage />} />
+        <Route path="/equipa" element={<TeamPage />} />
+        <Route path="/relatorios" element={<ReportsPage />} />
+        <Route path="/definicoes" element={<SettingsPage />} />
       </Route>
 
       {/* Rota Fallback para URLs inválidas */}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )
-} 
+}
