@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -10,7 +10,9 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 import type { LucideIcon } from 'lucide-react'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 type PaymentMethod = 'TRANSFER' | 'MULTICAIXA'
 type PaymentStatus = 'PENDING' | 'VALIDATED'
@@ -106,6 +108,11 @@ export function PaymentsPage() {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
   const [proofName, setProofName] = useState('')
+  const closePaymentModal = useCallback(() => setIsModalOpen(false), [])
+  const closeReceiptModal = useCallback(() => setSelectedReceipt(null), [])
+
+  useDismissibleModal(isModalOpen, closePaymentModal)
+  useDismissibleModal(selectedReceipt !== null, closeReceiptModal)
 
   function resetForm() {
     setReservationCode('')
@@ -175,27 +182,19 @@ export function PaymentsPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
-            Controlo financeiro
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
-            Pagamentos e recibos
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-[#6b706b]">
-            Valide comprovativos e feche o ciclo financeiro das reservas.
-          </p>
-        </div>
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"
-        >
-          <Plus size={18} />
-          Registar pagamento
-        </Button>
-      </div>
+    <div className="modern-page space-y-8">
+      <ModernPageHeader
+        eyebrow="Controlo financeiro"
+        title="Pagamentos claros, decisões rápidas."
+        description="Valide comprovativos e feche o ciclo financeiro das reservas com confiança."
+        icon={CircleDollarSign}
+        action={(
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Plus size={18} />
+            Registar pagamento
+          </Button>
+        )}
+      />
 
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Resumo financeiro">
         {[
@@ -277,7 +276,9 @@ export function PaymentsPage() {
       </section>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closePaymentModal()
+        }}>
           <form onSubmit={handleCreatePayment} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-start justify-between">
               <div>
@@ -333,7 +334,9 @@ export function PaymentsPage() {
       )}
 
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeReceiptModal()
+        }}>
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-6 flex items-start justify-between">
               <div>

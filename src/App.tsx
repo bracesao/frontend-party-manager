@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/pages/LoginPage'
-import { PanelPage } from '@/pages/PanelPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
 import { InventoryPage } from '@/pages/InventoryPage'
@@ -12,7 +11,6 @@ import { PackagesPage } from '@/pages/PackagesPage'
 import { PaymentsPage } from '@/pages/PaymentsPage'
 import { TasksPage } from '@/pages/TasksPage'
 import { TeamPage } from '@/pages/TeamPage'
-import { ReportsPage } from '@/pages/ReportsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 
 function ProtectedRoutes() {
@@ -58,7 +56,6 @@ export default function App() {
         <Route path="/pagamentos" element={<PaymentsPage />} />
         <Route path="/tarefas" element={<TasksPage />} />
         <Route path="/equipa" element={<TeamPage />} />
-        <Route path="/relatorios" element={<ReportsPage />} />
         <Route path="/definicoes" element={<SettingsPage />} />
       </Route>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { 
   Calendar, 
   Plus, 
@@ -12,6 +12,8 @@ import {
   Eye
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 // Interface alinhada com o modelo de dados (RESERVATION e RESERVATION_ITEM)
 export interface ReservationItem {
@@ -90,6 +92,11 @@ export function ReservationsPage() {
   // Modais
   const [isNewModalOpen, setIsNewModalOpen] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null)
+  const closeNewModal = useCallback(() => setIsNewModalOpen(false), [])
+  const closeReservationDetails = useCallback(() => setSelectedReservation(null), [])
+
+  useDismissibleModal(isNewModalOpen, closeNewModal)
+  useDismissibleModal(selectedReservation !== null, closeReservationDetails)
 
   // Formulário Nova Reserva
   const [clientName, setClientName] = useState('')
@@ -189,30 +196,19 @@ export function ReservationsPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
       
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Calendar size={16} /> Gestão de Eventos e Agendamentos
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Reservas e Alugueres
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Acompanhe o estado das reservas, clientes e disponibilidade de datas.
-          </p>
-        </div>
-
-        <Button 
+      <ModernPageHeader
+        eyebrow="Gestão de eventos e agendamentos"
+        title="Cada evento, no momento certo."
+        description="Acompanhe reservas, clientes e disponibilidade de datas sem perder nenhum detalhe."
+        icon={Calendar}
+        action={(
+          <Button
           onClick={() => setIsNewModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Nova Reserva</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Nova reserva </Button>
+        )}
+      />
 
       {/* Barra de Pesquisa e Filtros */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-white p-4 rounded-xl border border-emerald-900/10 shadow-xs">
@@ -314,7 +310,9 @@ export function ReservationsPage() {
 
       {/* MODAL: VER DETALHES DA RESERVA */}
       {selectedReservation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeReservationDetails()
+        }}>
           <div className="bg-white rounded-2xl shadow-2xl border border-emerald-900/10 w-full max-w-xl p-6 sm:p-8 relative space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
@@ -418,7 +416,9 @@ export function ReservationsPage() {
 
       {/* MODAL: CRIAR NOVA RESERVA */}
       {isNewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeNewModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-lg p-6 sm:p-8 relative space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-xl font-bold text-emerald-950 flex items-center gap-2">

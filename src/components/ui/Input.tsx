@@ -32,7 +32,7 @@ export const Input: React.FC<InputProps> = ({
 
             <input
                 id={inputId}
-                className={`w-full px-3.5 py-2 border rounded-lg shadow-sm text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-lg border px-3.5 py-2.5 text-gray-900 shadow-sm placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 ${
                     error
                         ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
                         : 'border-gray-300 focus:ring-[#30483E] focus:border-[#487361]'
@@ -52,4 +52,3 @@ export const Input: React.FC<InputProps> = ({
         </div>
     );
 };
-

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Settings, Building, Bell, Shield, Save, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 
 export function SettingsPage() {
   const [companyName, setCompanyName] = useState('Party Manager Lda (Tchilika)')
@@ -22,28 +23,20 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
       
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Settings size={16} /> Configurações do Sistema
+      <ModernPageHeader
+        eyebrow="Configurações do sistema"
+        title="Tudo pronto para trabalhar à sua maneira."
+        description="Personalize os dados da empresa, notificações e preferências gerais."
+        icon={Settings}
+        action={savedSuccess ? (
+          <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur">
+            <CheckCircle2 size={16} /> Alterações guardadas
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Definições da Conta e Empresa
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gerencie os dados comerciais, preferências de notificação e definições gerais.
-          </p>
-        </div>
-
-        {savedSuccess && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-semibold animate-pulse">
-            <CheckCircle2 size={16} /> Alterações guardadas com sucesso!
-          </div>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
         
