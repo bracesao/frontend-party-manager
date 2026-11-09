@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { 
   Package, 
   Plus, 
@@ -15,6 +15,9 @@ import {
   XCircle
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface MaterialUnit {
   id: string
@@ -68,6 +71,12 @@ export function InventoryPage() {
   const [newDescription, setNewDescription] = useState('')
 
   const [newUnitCode, setNewUnitCode] = useState('')
+  const [pendingDeletion, setPendingDeletion] = useState<(() => void) | null>(null)
+  const closeUnitsModal = useCallback(() => setActiveMaterialForUnits(null), [])
+  const closeNewMaterialModal = useCallback(() => setIsNewMaterialModalOpen(false), [])
+
+  useDismissibleModal(activeMaterialForUnits !== null, closeUnitsModal)
+  useDismissibleModal(isNewMaterialModalOpen, closeNewMaterialModal)
 
   const categories = ['Todas', ...Array.from(new Set(materials.map((m) => m.category)))]
 
@@ -136,14 +145,16 @@ export function InventoryPage() {
   function handleDeleteUnit(unitId: string) {
     if (!activeMaterialForUnits) return
 
-    const updatedUnits = activeMaterialForUnits.units.filter((u) => u.id !== unitId)
+    setPendingDeletion(() => () => {
+      const updatedUnits = activeMaterialForUnits.units.filter((u) => u.id !== unitId)
+      const updatedMaterials = materials.map((m) =>
+        m.id === activeMaterialForUnits.id ? { ...m, units: updatedUnits } : m
+      )
 
-    const updatedMaterials = materials.map((m) => 
-      m.id === activeMaterialForUnits.id ? { ...m, units: updatedUnits } : m
-    )
-
-    setMaterials(updatedMaterials)
-    setActiveMaterialForUnits({ ...activeMaterialForUnits, units: updatedUnits })
+      setMaterials(updatedMaterials)
+      setActiveMaterialForUnits({ ...activeMaterialForUnits, units: updatedUnits })
+      setPendingDeletion(null)
+    })
   }
 
   function renderStatusBadge(status: MaterialUnit['status']) {
@@ -176,28 +187,18 @@ export function InventoryPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Package size={16} /> Gestão de Inventário e Ativos
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Catálogo e Unidades Físicas
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gira os tipos de materiais e o estado individual de cada unidade física.
-          </p>
-        </div>
-
-        <Button 
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
+      <ModernPageHeader
+        eyebrow="Gestão de inventário e ativos"
+        title="Tudo o que possui, sob controlo."
+        description="Gira materiais, unidades físicas e disponibilidade num só lugar."
+        icon={Package}
+        action={(
+          <Button
           onClick={() => setIsNewMaterialModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Novo Material</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Novo material </Button>
+        )}
+      />
 
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-white p-4 rounded-xl border border-emerald-900/10 shadow-xs">
         <div className="relative flex-1">
@@ -291,7 +292,9 @@ export function InventoryPage() {
       </div>
 
       {activeMaterialForUnits && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeUnitsModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-2xl border border-emerald-900/10 w-full max-w-2xl p-6 sm:p-8 relative space-y-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
@@ -383,7 +386,9 @@ export function InventoryPage() {
       )}
 
       {isNewMaterialModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeNewMaterialModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-lg p-6 sm:p-8 relative space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-xl font-bold text-emerald-950 flex items-center gap-2">
@@ -462,6 +467,13 @@ export function InventoryPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletion !== null}
+        message="Tem a certeza de que pretende eliminar esta unidade?"
+        onConfirm={() => pendingDeletion?.()}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   )
 }

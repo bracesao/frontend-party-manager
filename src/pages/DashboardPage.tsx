@@ -4,11 +4,14 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  LayoutDashboard,
   MapPin,
   Package,
   WalletCards,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ReportsPage } from '@/pages/ReportsPage'
 
 type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'IN_PREPARATION' | 'DELIVERED'
 
@@ -148,18 +151,22 @@ export function DashboardPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <div>
-        <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">
-          Party manager
-        </p>
-        <h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
-          Dashboard
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-[#6b706b]">
-          Tenha uma visão geral da operação dos seus eventos.
-        </p>
-      </div>
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
+      <ModernPageHeader
+        eyebrow="Visão geral da operação"
+        title="Tudo sob controlo, num só olhar."
+        description="Acompanhe reservas, materiais e pagamentos importantes para os próximos eventos."
+        icon={LayoutDashboard}
+        action={(
+          <Link
+            to="/reservas"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#b8d7bf] px-4 py-2.5 text-sm font-bold text-[#263a32] shadow-sm transition hover:-translate-y-0.5 hover:bg-white"
+          >
+            Ver reservas
+            <ArrowRight size={16} />
+          </Link>
+        )}
+      />
 
       <section
         className="grid gap-4 md:grid-cols-3"
@@ -255,6 +262,8 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      <ReportsPage />
     </div>
   )
 }

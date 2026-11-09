@@ -1,6 +1,9 @@
-import { useState } from 'react'
-import { CheckSquare, Plus, Clock, CheckCircle2, AlertCircle, User, Calendar, Trash2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { CheckSquare, Plus, Clock, CheckCircle2, AlertCircle, User, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface Task {
   id: string
@@ -45,12 +48,16 @@ const INITIAL_TASKS: Task[] = [
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [pendingDeletion, setPendingDeletion] = useState<(() => void) | null>(null)
 
   const [title, setTitle] = useState('')
   const [event, setEvent] = useState('')
   const [assignee, setAssignee] = useState('')
   const [dueDate, setDueDate] = useState('')
-  const [priority, setPriority] = useState<Task['priority']>('MEDIUM')
+  const priority: Task['priority'] = 'MEDIUM'
+  const closeModal = useCallback(() => setIsModalOpen(false), [])
+
+  useDismissibleModal(isModalOpen, closeModal)
 
   function handleCreateTask(e: React.FormEvent) {
     e.preventDefault()
@@ -79,32 +86,25 @@ export function TasksPage() {
   }
 
   function handleDeleteTask(id: string) {
-    setTasks(tasks.filter((t) => t.id !== id))
+    setPendingDeletion(() => () => {
+      setTasks((current) => current.filter((task) => task.id !== id))
+      setPendingDeletion(null)
+    })
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <CheckSquare size={16} /> Operações e Tarefas
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Gestão de Tarefas da Equipa
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Organize as entregas, montagens e logística de cada evento.
-          </p>
-        </div>
-
-        <Button 
+    <div className="modern-page mx-auto max-w-7xl space-y-8">
+      <ModernPageHeader
+        eyebrow="Operações e tarefas"
+        title="A equipa alinhada, o evento impecável."
+        description="Organize entregas, montagens e logística de cada evento num fluxo simples."
+        icon={CheckSquare}
+        action={(
+          <Button
           onClick={() => setIsModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Nova Tarefa</span>
-        </Button>
-      </div>
+          > <Plus size={18} /> Nova tarefa </Button>
+        )}
+      />
 
       {/* Quadro de Tarefas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -213,7 +213,9 @@ export function TasksPage() {
 
       {/* Modal Nova Tarefa */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4" onClick={(event) => {
+          if (event.target === event.currentTarget) closeModal()
+        }}>
           <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-md p-6 relative space-y-4">
             <h2 className="text-lg font-bold text-emerald-950">Criar Nova Tarefa</h2>
             <form onSubmit={handleCreateTask} className="space-y-3 text-xs">
@@ -242,6 +244,13 @@ export function TasksPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeletion !== null}
+        message="Tem a certeza de que pretende eliminar esta tarefa?"
+        onConfirm={() => pendingDeletion?.()}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   )
 }
