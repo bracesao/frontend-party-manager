@@ -10,13 +10,35 @@ import {
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { createEmployee, getApiError } from '@/lib/api'
 
 export function RegistroColaboradorPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitted(true)
+    setBusy(true)
+    setError('')
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const user = JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as { companyId?: string }
+    try {
+      if (!user.companyId) throw new Error('A sessão não contém a empresa associada.')
+      await createEmployee(user.companyId, {
+        name: String(form.get('nome')),
+        email: String(form.get('email')),
+        phone: String(form.get('telefone')),
+        password: String(form.get('password')),
+      })
+      setSubmitted(true)
+      formElement.reset()
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -144,11 +166,15 @@ export function RegistroColaboradorPage() {
               />
             </div>
 
+            <Input required type="tel" name="telefone" label="Telefone" placeholder="+244 923 000 000" autoComplete="tel" />
+            <Input required minLength={8} type="password" name="password" label="Password inicial (mín. 8 caracteres)" autoComplete="new-password" />
+
             <Button
               type="submit"
               size="lg"
               variant="registration"
               className="mt-2 w-full"
+              isLoading={busy}
             >
               Registar
               <ArrowRight size={18} />
@@ -159,9 +185,10 @@ export function RegistroColaboradorPage() {
                 className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700"
                 role="status"
               >
-                Colaborador pronto para ser registado.
+                Colaborador registado com sucesso.
               </p>
             )}
+            {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
           </form>
 
           <p className="mt-8 border-t border-black/10 pt-6 text-sm text-[#6b706b]">

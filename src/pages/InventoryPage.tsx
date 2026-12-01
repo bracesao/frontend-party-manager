@@ -1,467 +1,81 @@
-import { useState } from 'react'
-import { 
-  Package, 
-  Plus, 
-  Search, 
-  Filter, 
-  Layers, 
-  Tag, 
-  Trash2, 
-  Boxes,
-  QrCode,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  XCircle
-} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Clock, Filter, Package, Plus, Search, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { addMaterial, addMaterialUnit, deleteMaterialUnit, getApiError, listMaterials, setMaterialUnitStatus, type Material, type MaterialUnit } from '@/lib/api'
 
-interface MaterialUnit {
-  id: string
-  code: string
-  status: 'AVAILABLE' | 'RENTED' | 'DAMAGED' | 'LOST'
-}
-
-interface Material {
-  id: string
-  name: string
-  category: string
-  description: string
-  units: MaterialUnit[]
-}
-
-const INITIAL_MATERIALS: Material[] = [
-  {
-    id: '1',
-    name: 'Cadeira Tiffany Branca',
-    category: 'Mobiliário',
-    description: 'Cadeira em resina branca de alta resistência para banquetes e cerimónias.',
-    units: [
-      { id: 'u1', code: 'CHAIR-001', status: 'AVAILABLE' },
-      { id: 'u2', code: 'CHAIR-002', status: 'AVAILABLE' },
-      { id: 'u3', code: 'CHAIR-003', status: 'RENTED' },
-      { id: 'u4', code: 'CHAIR-004', status: 'DAMAGED' },
-    ],
-  },
-  {
-    id: '2',
-    name: 'Mesa Redonda 8 Lugares',
-    category: 'Mobiliário',
-    description: 'Mesa de madeira dobrável com diâmetro de 1.80m.',
-    units: [
-      { id: 'u5', code: 'TABLE-001', status: 'AVAILABLE' },
-      { id: 'u6', code: 'TABLE-002', status: 'AVAILABLE' },
-    ],
-  },
-]
+type InventoryMaterial = Material & { units: MaterialUnit[] }
+type SessionUser = { companyId: string }
+const UNIT_STATUSES: MaterialUnit['status'][] = ['AVAILABLE', 'RENTED', 'DAMAGED', 'LOST']
+const STATUS_LABEL: Record<MaterialUnit['status'], string> = { AVAILABLE: 'Disponível', RENTED: 'Alugado', DAMAGED: 'Danificado', LOST: 'Perdido' }
 
 export function InventoryPage() {
-  const [materials, setMaterials] = useState<Material[]>(INITIAL_MATERIALS)
+  const companyId = (JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as SessionUser).companyId
+  const [materials, setMaterials] = useState<InventoryMaterial[]>([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string>('Todas')
-  
-  const [isNewMaterialModalOpen, setIsNewMaterialModalOpen] = useState(false)
-  const [activeMaterialForUnits, setActiveMaterialForUnits] = useState<Material | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState('Todas')
+  const [active, setActive] = useState<InventoryMaterial | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState('Mobiliário')
+  const [description, setDescription] = useState('')
+  const [newCode, setNewCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  const [newName, setNewName] = useState('')
-  const [newCategory, setNewCategory] = useState('Mobiliário')
-  const [newDescription, setNewDescription] = useState('')
+  function refresh() {
+    return listMaterials(companyId).then(setMaterials).catch((err: unknown) => setError(getApiError(err)))
+  }
+  useEffect(() => { void refresh() }, [companyId])
 
-  const [newUnitCode, setNewUnitCode] = useState('')
+  const categories = ['Todas', ...new Set(materials.map((item) => item.category))]
+  const filtered = useMemo(() => materials.filter((item) =>
+    (selectedCategory === 'Todas' || item.category === selectedCategory)
+      && `${item.name} ${item.description || ''}`.toLowerCase().includes(searchTerm.toLowerCase()),
+  ), [materials, searchTerm, selectedCategory])
 
-  const categories = ['Todas', ...Array.from(new Set(materials.map((m) => m.category)))]
-
-  const filteredMaterials = materials.filter((item) => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === 'Todas' || item.category === selectedCategory
-    return matchesSearch && matchesCategory
-  })
-
-  function handleCreateMaterial(e: React.FormEvent) {
-    e.preventDefault()
-    if (!newName.trim()) return
-
-    const newMaterial: Material = {
-      id: crypto.randomUUID(),
-      name: newName,
-      category: newCategory,
-      description: newDescription,
-      units: [],
-    }
-
-    setMaterials([newMaterial, ...materials])
-    setNewName('')
-    setNewDescription('')
-    setIsNewMaterialModalOpen(false)
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setError('')
+    try {
+      const material = await addMaterial(companyId, { name, category, description })
+      setMaterials((current) => [{ ...material, units: [] }, ...current]); setCreateOpen(false); setName(''); setDescription('')
+    } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   }
 
-  function handleAddUnit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!newUnitCode.trim() || !activeMaterialForUnits) return
-
-    const updatedUnits: MaterialUnit[] = [
-      ...activeMaterialForUnits.units,
-      {
-        id: crypto.randomUUID(),
-        code: newUnitCode.trim().toUpperCase(),
-        status: 'AVAILABLE',
-      },
-    ]
-
-    const updatedMaterials = materials.map((m) => 
-      m.id === activeMaterialForUnits.id ? { ...m, units: updatedUnits } : m
-    )
-
-    setMaterials(updatedMaterials)
-    setActiveMaterialForUnits({ ...activeMaterialForUnits, units: updatedUnits })
-    setNewUnitCode('')
+  async function addUnit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!active) return
+    setBusy(true); setError('')
+    try {
+      const unit = await addMaterialUnit(companyId, active.id, newCode.trim().toUpperCase())
+      const updated = { ...active, units: [...active.units, unit] }
+      setActive(updated); setMaterials((items) => items.map((item) => item.id === updated.id ? updated : item)); setNewCode('')
+    } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   }
 
-  function handleUpdateUnitStatus(unitId: string, newStatus: MaterialUnit['status']) {
-    if (!activeMaterialForUnits) return
-
-    const updatedUnits = activeMaterialForUnits.units.map((u) => 
-      u.id === unitId ? { ...u, status: newStatus } : u
-    )
-
-    const updatedMaterials = materials.map((m) => 
-      m.id === activeMaterialForUnits.id ? { ...m, units: updatedUnits } : m
-    )
-
-    setMaterials(updatedMaterials)
-    setActiveMaterialForUnits({ ...activeMaterialForUnits, units: updatedUnits })
+  async function changeStatus(unit: MaterialUnit, status: MaterialUnit['status']) {
+    if (!active) return
+    try {
+      const updatedUnit = await setMaterialUnitStatus(companyId, active.id, unit.id, status)
+      const updated = { ...active, units: active.units.map((current) => current.id === unit.id ? updatedUnit : current) }
+      setActive(updated); setMaterials((items) => items.map((item) => item.id === updated.id ? updated : item))
+    } catch (err) { setError(getApiError(err)) }
   }
 
-  function handleDeleteUnit(unitId: string) {
-    if (!activeMaterialForUnits) return
-
-    const updatedUnits = activeMaterialForUnits.units.filter((u) => u.id !== unitId)
-
-    const updatedMaterials = materials.map((m) => 
-      m.id === activeMaterialForUnits.id ? { ...m, units: updatedUnits } : m
-    )
-
-    setMaterials(updatedMaterials)
-    setActiveMaterialForUnits({ ...activeMaterialForUnits, units: updatedUnits })
+  async function removeUnit(unit: MaterialUnit) {
+    if (!active) return
+    try {
+      await deleteMaterialUnit(companyId, active.id, unit.id)
+      const updated = { ...active, units: active.units.filter((current) => current.id !== unit.id) }
+      setActive(updated); setMaterials((items) => items.map((item) => item.id === updated.id ? updated : item))
+    } catch (err) { setError(getApiError(err)) }
   }
 
-  function renderStatusBadge(status: MaterialUnit['status']) {
-    switch (status) {
-      case 'AVAILABLE':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-xs font-semibold">
-            <CheckCircle2 size={12} /> Disponível
-          </span>
-        )
-      case 'RENTED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 text-xs font-semibold">
-            <Clock size={12} /> Alugado
-          </span>
-        )
-      case 'DAMAGED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-orange-100 text-orange-800 text-xs font-semibold">
-            <AlertTriangle size={12} /> Danificado
-          </span>
-        )
-      case 'LOST':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 text-xs font-semibold">
-            <XCircle size={12} /> Perdido
-          </span>
-        )
-    }
-  }
+  return <div className="min-h-screen space-y-8 bg-[#FBF9F5] p-6 text-slate-800 lg:p-8">
+    <header className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-center sm:justify-between"><div><p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800"><Package size={16} />Inventário</p><h1 className="text-3xl font-extrabold text-emerald-950">Materiais e unidades</h1><p className="mt-1 text-sm text-slate-600">Catálogo e estado real de cada unidade.</p></div><Button onClick={() => setCreateOpen(true)} className="flex items-center gap-2 bg-emerald-900 text-white"><Plus size={18} />Novo material</Button></header>
+    {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    <div className="flex flex-col gap-4 rounded-xl border border-emerald-900/10 bg-white p-4 md:flex-row"><div className="relative flex-1"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Pesquisar materiais" className="w-full rounded-lg border bg-slate-50 py-2 pl-10 pr-3 text-sm" /></div><label className="flex items-center gap-2 text-sm"><Filter size={17} /><select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="rounded-lg border bg-slate-50 px-3 py-2">{categories.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+    {filtered.length ? <div className="overflow-hidden rounded-xl border border-emerald-900/10 bg-white"><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-emerald-950/5 text-xs uppercase text-emerald-900"><tr><th className="px-5 py-3">Material</th><th className="px-5 py-3">Categoria</th><th className="px-5 py-3">Unidades</th><th className="px-5 py-3">Disponíveis</th><th className="px-5 py-3"></th></tr></thead><tbody className="divide-y">{filtered.map((item) => <tr key={item.id}><td className="px-5 py-4"><p className="font-semibold">{item.name}</p><p className="text-xs text-slate-500">{item.description || 'Sem descrição'}</p></td><td className="px-5 py-4">{item.category}</td><td className="px-5 py-4">{item.units.length}</td><td className="px-5 py-4">{item.units.filter((unit) => unit.status === 'AVAILABLE').length}</td><td className="px-5 py-4 text-right"><Button size="sm" variant="outline" onClick={() => setActive(item)}>Gerir unidades</Button></td></tr>)}</tbody></table></div></div> : <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-600">{materials.length ? 'Nenhum material corresponde à pesquisa.' : 'Ainda não há materiais no inventário.'}</p>}
 
-  return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Package size={16} /> Gestão de Inventário e Ativos
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Catálogo e Unidades Físicas
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gira os tipos de materiais e o estado individual de cada unidade física.
-          </p>
-        </div>
-
-        <Button 
-          onClick={() => setIsNewMaterialModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Novo Material</span>
-        </Button>
-      </div>
-
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 bg-white p-4 rounded-xl border border-emerald-900/10 shadow-xs">
-        <div className="relative flex-1">
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Pesquisar por nome ou descrição..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 transition-all"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Filter size={18} className="text-emerald-800 shrink-0" />
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 font-medium focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 cursor-pointer"
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-emerald-900/10 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-emerald-950/5 border-b border-emerald-900/10 text-xs font-bold uppercase tracking-wider text-emerald-900">
-                <th className="py-3.5 px-6">Material</th>
-                <th className="py-3.5 px-6">Categoria</th>
-                <th className="py-3.5 px-6">Controlo de Unidades Físicas</th>
-                <th className="py-3.5 px-6 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {filteredMaterials.length > 0 ? (
-                filteredMaterials.map((item) => {
-                  const total = item.units.length
-                  const available = item.units.filter((u) => u.status === 'AVAILABLE').length
-
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-4 px-6">
-                        <div className="font-semibold text-emerald-950">{item.name}</div>
-                        <div className="text-xs text-slate-500 line-clamp-1 mt-0.5">{item.description || 'Sem descrição'}</div>
-                      </td>
-
-                      <td className="py-4 px-6">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-900/10 text-emerald-900 text-xs font-medium">
-                          <Tag size={12} />
-                          {item.category}
-                        </span>
-                      </td>
-
-                      <td className="py-4 px-6">
-                        <button
-                          onClick={() => setActiveMaterialForUnits(item)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 transition-colors cursor-pointer border border-emerald-900/10"
-                        >
-                          <Boxes size={16} className="text-emerald-800" />
-                          <span className="font-bold">{available}</span>
-                          <span className="text-xs text-slate-600">disponíveis de {total} total</span>
-                        </button>
-                      </td>
-
-                      <td className="py-4 px-6 text-right">
-                        <button 
-                          onClick={() => setActiveMaterialForUnits(item)}
-                          className="px-3 py-1.5 text-xs font-medium bg-emerald-900 text-white rounded-lg hover:bg-emerald-950 transition-colors cursor-pointer"
-                        >
-                          Gerir Unidades
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })
-              ) : (
-                <tr>
-                  <td colSpan={4} className="py-12 text-center text-slate-400">
-                    Nenhum material encontrado.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {activeMaterialForUnits && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-emerald-900/10 w-full max-w-2xl p-6 sm:p-8 relative space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">Unidades Físicas Individuais</span>
-                <h2 className="text-xl font-bold text-emerald-950">{activeMaterialForUnits.name}</h2>
-              </div>
-              <button 
-                onClick={() => setActiveMaterialForUnits(null)}
-                className="text-slate-400 hover:text-slate-600 font-bold p-1 rounded-lg text-lg cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAddUnit} className="flex gap-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div className="relative flex-1">
-                <QrCode size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  required
-                  type="text"
-                  placeholder="Código da unidade (ex: CHAIR-005)"
-                  value={newUnitCode}
-                  onChange={(e) => setNewUnitCode(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 uppercase focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800"
-                />
-              </div>
-              <Button type="submit" className="bg-emerald-900 hover:bg-emerald-950 text-white cursor-pointer">
-                <Plus size={16} /> Adicionar Unidade
-              </Button>
-            </form>
-
-            <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Lista de Unidades Registadas ({activeMaterialForUnits.units.length})
-              </h3>
-
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
-                {activeMaterialForUnits.units.length > 0 ? (
-                  activeMaterialForUnits.units.map((unit) => (
-                    <div key={unit.id} className="flex items-center justify-between p-3.5 hover:bg-slate-50/50 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-emerald-950 bg-emerald-900/10 px-2.5 py-1 rounded-md text-xs">
-                          {unit.code}
-                        </span>
-                        {renderStatusBadge(unit.status)}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={unit.status}
-                          onChange={(e) => handleUpdateUnitStatus(unit.id, e.target.value as MaterialUnit['status'])}
-                          className="text-xs bg-slate-100 border border-slate-200 rounded-md px-2 py-1 font-medium text-slate-700 cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-emerald-800"
-                        >
-                          <option value="AVAILABLE">Disponível</option>
-                          <option value="RENTED">Alugado</option>
-                          <option value="DAMAGED">Danificado</option>
-                          <option value="LOST">Perdido</option>
-                        </select>
-
-                        <button
-                          onClick={() => handleDeleteUnit(unit.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Remover unidade"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-8 text-center text-slate-400 text-sm">
-                    Ainda não existem unidades físicas registadas para este material.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-slate-100">
-              <Button
-                variant="outline"
-                onClick={() => setActiveMaterialForUnits(null)}
-                className="cursor-pointer"
-              >
-                Concluir e Fechar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isNewMaterialModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-lg p-6 sm:p-8 relative space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-xl font-bold text-emerald-950 flex items-center gap-2">
-                <Layers size={20} className="text-emerald-800" /> Registar Novo Material
-              </h2>
-              <button 
-                onClick={() => setIsNewMaterialModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold p-1 rounded-lg text-lg cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateMaterial} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Nome do Material
-                </label>
-                <input
-                  required
-                  type="text"
-                  placeholder="Ex: Cadeira Tiffany Dourada"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Categoria
-                </label>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800 cursor-pointer"
-                >
-                  <option value="Mobiliário">Mobiliário</option>
-                  <option value="Estruturas">Estruturas</option>
-                  <option value="Iluminação">Iluminação</option>
-                  <option value="Som e Audiovisual">Som e Audiovisual</option>
-                  <option value="Decoração">Decoração</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Descrição / Notas
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Insira detalhes técnicos..."
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsNewMaterialModalOpen(false)}
-                  className="cursor-pointer"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-emerald-900 hover:bg-emerald-950 text-white cursor-pointer"
-                >
-                  Guardar Material
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+    {createOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={create} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">Novo material</h2><label className="block text-sm">Nome<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Categoria<input required value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Descrição<textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button><Button type="submit" isLoading={busy}>Guardar</Button></div></form></div>}
+    {active && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><section className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-xl bg-white p-6 shadow-xl"><header className="flex justify-between"><div><h2 className="text-xl font-bold">{active.name}</h2><p className="text-sm text-slate-500">Unidades e respetivo estado</p></div><button type="button" onClick={() => setActive(null)} aria-label="Fechar">×</button></header><form onSubmit={addUnit} className="flex gap-2"><input required value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Código da unidade" className="min-w-0 flex-1 rounded-lg border p-2" /><Button type="submit" isLoading={busy}>Adicionar</Button></form>{active.units.length ? <div className="divide-y">{active.units.map((unit) => <div key={unit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="font-mono text-sm">{unit.code}</span><div className="flex items-center gap-2"><span className="text-slate-500">{unit.status === 'AVAILABLE' ? <CheckCircle2 size={16} /> : unit.status === 'RENTED' ? <Clock size={16} /> : unit.status === 'DAMAGED' ? <AlertTriangle size={16} /> : <XCircle size={16} />}</span><select value={unit.status} onChange={(e) => void changeStatus(unit, e.target.value as MaterialUnit['status'])} className="rounded border px-2 py-1 text-sm">{UNIT_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}</select><button type="button" onClick={() => void removeUnit(unit)} className="text-rose-700" aria-label={`Remover ${unit.code}`}>×</button></div></div>)}</div> : <p className="text-sm text-slate-500">Este material ainda não tem unidades.</p>}</section></div>}
+  </div>
 }

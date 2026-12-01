@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
+import { logout } from '@/lib/api'
 
 const navigation = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
@@ -32,9 +33,15 @@ export function AppLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
 
-  function handleLogout() {
-    sessionStorage.removeItem('party-manager-authenticated')
-    navigate('/login', { replace: true })
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // Local navigation still clears the UI if the API session has expired.
+    } finally {
+      sessionStorage.removeItem('party-manager-user')
+      navigate('/login', { replace: true })
+    }
   }
 
   return (

@@ -1,146 +1,91 @@
-import { useState } from 'react'
-import { Users, Plus, Shield, Mail, Phone, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Mail, Phone, Plus, Trash2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { createEmployee, deleteEmployee, getApiError, getTeam, type TeamMember } from '@/lib/api'
 
-interface TeamMember {
-  id: string
-  name: string
-  role: string
-  email: string
-  phone: string
-  department: string
-}
-
-const INITIAL_TEAM: TeamMember[] = [
-  { id: '1', name: 'João K. C. Simão', role: 'CEO & Fundador', email: 'joao@party-manager.ao', phone: '+244 923 111 222', department: 'Direção' },
-  { id: '2', name: 'Manuel Mazunga De Almeida', role: 'CTO', email: 'manuel@party-manager.ao', phone: '+244 923 333 444', department: 'Tecnologia' },
-  { id: '3', name: 'Isaac Videira', role: 'Product Designer', email: 'isaac@party-manager.ao', phone: '+244 923 555 666', department: 'Design' },
-  { id: '4', name: 'Rafael E. Benção', role: 'Head of Operations', email: 'rafael@party-manager.ao', phone: '+244 923 777 888', department: 'Logística' },
-]
+type SessionUser = { companyId: string }
 
 export function TeamPage() {
-  const [team, setTeam] = useState<TeamMember[]>(INITIAL_TEAM)
+  const [team, setTeam] = useState<TeamMember[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
-
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const [name, setName] = useState('')
-  const [role, setRole] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [department, setDepartment] = useState('Logística')
+  const [password, setPassword] = useState('')
+  const sessionUser = JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as SessionUser
 
-  function handleAddMember(e: React.FormEvent) {
-    e.preventDefault()
-    if (!name.trim()) return
+  useEffect(() => {
+    getTeam(sessionUser.companyId)
+      .then(setTeam)
+      .catch((err: unknown) => setError(getApiError(err)))
+  }, [sessionUser.companyId])
 
-    const newMember: TeamMember = {
-      id: crypto.randomUUID(),
-      name,
-      role: role || 'Colaborador',
-      email: email || 'colaborador@party-manager.ao',
-      phone: phone || '+244 900 000 000',
-      department,
+  async function handleAddMember(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const member = await createEmployee(sessionUser.companyId, { name, email, phone, password })
+      setTeam((members) => [...members, member])
+      setIsModalOpen(false)
+      setName('')
+      setEmail('')
+      setPhone('')
+      setPassword('')
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setBusy(false)
     }
-
-    setTeam([...team, newMember])
-    setIsModalOpen(false)
-    setName('')
-    setRole('')
-    setEmail('')
-    setPhone('')
   }
 
-  function handleDeleteMember(id: string) {
-    setTeam(team.filter((m) => m.id !== id))
+  async function handleDeleteMember(userId: string) {
+    setError('')
+    try {
+      await deleteEmployee(sessionUser.companyId, userId)
+      setTeam((members) => members.filter((member) => member.id !== userId))
+    } catch (err) {
+      setError(getApiError(err))
+    }
   }
 
   return (
-    <div className="space-y-8 p-6 lg:p-8 bg-[#FBF9F5] min-h-screen text-slate-800">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-emerald-900/10 pb-6">
+    <div className="min-h-screen space-y-8 bg-[#FBF9F5] p-6 text-slate-800 lg:p-8">
+      <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            <Users size={16} /> Recursos Humanos e Equipa
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-            Colaboradores e Responsabilidades
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gira os membros da equipa e as suas áreas de atuação.
-          </p>
+          <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800"><Users size={16} /> Recursos Humanos e Equipa</div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-emerald-950 sm:text-3xl">Colaboradores</h1>
+          <p className="mt-1 text-sm text-slate-600">Membros registados na sua empresa.</p>
         </div>
-
-        <Button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>Adicionar Membro</span>
-        </Button>
+        <Button onClick={() => setIsModalOpen(true)} className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"><Plus size={18} />Adicionar membro</Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {team.map((member) => (
-          <div key={member.id} className="bg-white p-6 rounded-2xl border border-emerald-900/10 shadow-xs space-y-4">
-            <div className="flex justify-between items-start">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-950/5 px-2.5 py-1 rounded-md">
-                  {member.department}
-                </span>
-                <h3 className="text-lg font-bold text-emerald-950 mt-2">{member.name}</h3>
-                <p className="text-xs text-slate-500 font-medium">{member.role}</p>
-              </div>
-              <button onClick={() => handleDeleteMember(member.id)} className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
-                <Trash2 size={16} />
-              </button>
-            </div>
+      {error && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{error}</p>}
 
-            <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-              <div className="flex items-center gap-2"><Mail size={14} className="text-slate-400" /> {member.email}</div>
-              <div className="flex items-center gap-2"><Phone size={14} className="text-slate-400" /> {member.phone}</div>
-            </div>
+      {team.length ? <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {team.map((member) => <article key={member.id} className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-xs">
+          <div className="flex items-start justify-between">
+            <div><span className="rounded-md bg-emerald-950/5 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800">{member.role === 'MANAGER' ? 'Gestor' : 'Colaborador'}</span><h2 className="mt-2 text-lg font-bold text-emerald-950">{member.name}</h2><p className="text-xs text-slate-500">{member.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}</p></div>
+            <button type="button" aria-label={`Remover ${member.name}`} onClick={() => void handleDeleteMember(member.id)} className="cursor-pointer p-1 text-slate-400 hover:text-rose-600"><Trash2 size={16} /></button>
           </div>
-        ))}
-      </div>
+          <div className="space-y-2 border-t border-slate-100 pt-2 text-xs text-slate-600"><div className="flex items-center gap-2"><Mail size={14} />{member.email}</div><div className="flex items-center gap-2"><Phone size={14} />{member.phone}</div></div>
+        </article>)}
+      </div> : <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Ainda não há colaboradores registados.</p>}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-emerald-900/10 w-full max-w-md p-6 relative space-y-4">
-            <h2 className="text-lg font-bold text-emerald-950">Adicionar Colaborador</h2>
-            <form onSubmit={handleAddMember} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Nome Completo</label>
-                <input required type="text" placeholder="Ex: Ana Paula" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
-              </div>
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Cargo / Função</label>
-                <input type="text" placeholder="Ex: Gestora de Eventos" value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
-              </div>
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Departamento</label>
-                <select value={department} onChange={(e) => setDepartment(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 cursor-pointer">
-                  <option value="Direção">Direção</option>
-                  <option value="Tecnologia">Tecnologia</option>
-                  <option value="Design">Design</option>
-                  <option value="Logística">Logística</option>
-                  <option value="Financeiro">Financeiro</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Email</label>
-                <input type="email" placeholder="email@party-manager.ao" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
-              </div>
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Telefone</label>
-                <input type="text" placeholder="+244 923 000 000" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                <Button type="submit" className="bg-emerald-900 text-white">Guardar Membro</Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {isModalOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="presentation">
+        <section className="w-full max-w-md space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="new-member-title">
+          <h2 id="new-member-title" className="text-lg font-bold text-emerald-950">Adicionar colaborador</h2>
+          <form onSubmit={handleAddMember} className="space-y-3">
+            <label className="block text-sm font-medium">Nome<input required value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" /></label>
+            <label className="block text-sm font-medium">Email<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" /></label>
+            <label className="block text-sm font-medium">Telefone<input required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" /></label>
+            <label className="block text-sm font-medium">Password inicial (mín. 8 caracteres)<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2" /></label>
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3"><Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button><Button type="submit" isLoading={busy} className="bg-emerald-900 text-white">Guardar membro</Button></div>
+          </form>
+        </section>
+      </div>}
     </div>
   )
 }
