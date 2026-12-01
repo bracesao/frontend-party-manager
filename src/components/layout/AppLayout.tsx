@@ -1,6 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3,
   CalendarDays,
   ClipboardList,
   ContactRound,
@@ -17,21 +16,40 @@ import {
 import { useState } from 'react'
 import { logout } from '@/lib/api'
 
-const navigation = [
-  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-  { label: 'Inventário', to: '/inventario', icon: Package },
-  { label: 'Reservas', to: '/reservas', icon: CalendarDays },
-  { label: 'Clientes', to: '/clientes', icon: ContactRound },
-  { label: 'Pacotes', to: '/pacotes', icon: Shapes },
-  { label: 'Pagamentos', to: '/pagamentos', icon: ReceiptText },
-  { label: 'Tarefas', to: '/tarefas', icon: ClipboardList },
-  { label: 'Equipa', to: '/equipa', icon: Users },
-  { label: 'Relatórios', to: '/relatorios', icon: BarChart3 },
+const navigationGroups = [
+  {
+    label: 'Visão geral',
+    links: [{ label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard }],
+  },
+  {
+    label: 'Operação',
+    links: [
+      { label: 'Reservas', to: '/reservas', icon: CalendarDays },
+      { label: 'Inventário', to: '/inventario', icon: Package },
+      { label: 'Tarefas', to: '/tarefas', icon: ClipboardList },
+    ],
+  },
+  {
+    label: 'Negócio',
+    links: [
+      { label: 'Clientes', to: '/clientes', icon: ContactRound },
+      { label: 'Pacotes', to: '/pacotes', icon: Shapes },
+      { label: 'Pagamentos', to: '/pagamentos', icon: ReceiptText },
+    ],
+  },
+  {
+    label: 'Equipa',
+    links: [{ label: 'Colaboradores', to: '/equipa', icon: Users }],
+  },
 ]
 
 export function AppLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const currentPage = navigationGroups
+    .flatMap((group) => group.links)
+    .find((link) => link.to === pathname)?.label ?? 'Party Manager'
 
   async function handleLogout() {
     try {
@@ -45,22 +63,23 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f2f0e9] font-manrope text-[#20231f]">
+    <div className="min-h-dvh bg-[#f2f0e9] font-manrope text-[#20231f]">
+      <a href="#main-content" className="skip-link">Saltar para o conteúdo</a>
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-emerald-950 px-4 py-6 text-white transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,88vw)] flex-col border-r border-white/10 bg-[#263a32] px-4 py-5 text-white shadow-2xl transition-transform duration-200 md:translate-x-0 md:shadow-none ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between px-3">
+        <div className="flex items-center justify-between border-b border-white/10 px-3 pb-5">
           <NavLink
             to="/dashboard"
             className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.08em]"
             onClick={() => setIsMobileMenuOpen(false)}
           >
-            <span className="grid size-9 place-items-center rounded-full border border-white/55">
+            <span className="grid size-9 place-items-center rounded-xl bg-[#b8d7bf] text-[#263a32]">
               <CalendarDays size={18} strokeWidth={2.5} />
             </span>
-            <span>party manager</span>
+            <span className="leading-tight">party<br /><span className="text-[#b8d7bf]">manager</span></span>
           </NavLink>
 
           <button
@@ -73,23 +92,37 @@ export function AppLayout() {
           </button>
         </div>
 
-        <nav className="mt-12 flex-1 space-y-1" aria-label="Navegação principal">
-          {navigation.map(({ label, to, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-white/15 text-white'
-                    : 'text-white/65 hover:bg-white/10 hover:text-white'
-                }`
-              }
-            >
-              <Icon size={18} />
-              {label}
-            </NavLink>
+        <nav className="mt-7 flex-1 space-y-6 overflow-y-auto" aria-label="Navegação principal">
+          {navigationGroups.map((group) => (
+            <div key={group.label}>
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">
+                {group.label}
+              </p>
+              <div className="space-y-1">
+                {group.links.map(({ label, to, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                        isActive
+                          ? 'bg-[#b8d7bf] text-[#263a32] shadow-lg shadow-black/10'
+                          : 'text-white/60 hover:bg-white/10 hover:text-white'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon size={17} strokeWidth={isActive ? 2.5 : 2} />
+                        {label}
+                        {isActive && <span className="ml-auto size-1.5 rounded-full bg-[#263a32]" />}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
@@ -105,7 +138,7 @@ export function AppLayout() {
               }`
             }
           >
-            <Settings size={18} />
+            <Settings size={17} />
             Definições
           </NavLink>
           <button
@@ -113,7 +146,7 @@ export function AppLayout() {
             onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <LogOut size={18} />
+            <LogOut size={17} />
             Terminar sessão
           </button>
         </div>
@@ -129,7 +162,7 @@ export function AppLayout() {
       )}
 
       <div className="md:pl-64">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-black/5 bg-[#f2f0e9]/95 px-6 backdrop-blur sm:px-10">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/5 bg-[#f2f0e9]/90 px-4 backdrop-blur-xl sm:h-20 sm:px-10">
           <button
             type="button"
             className="rounded-lg p-2 text-[#263a32] hover:bg-black/5 md:hidden"
@@ -139,18 +172,24 @@ export function AppLayout() {
             <Menu size={22} />
           </button>
 
+          <div className="hidden items-center gap-2 text-sm text-[#6b706b] md:flex">
+            <span className="font-medium">Workspace</span>
+            <span className="text-black/20">/</span>
+            <span className="font-bold text-[#30483e]">{currentPage}</span>
+          </div>
+
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold">Olá, equipa</p>
-              <p className="text-xs text-[#6b706b]">Gestor de eventos</p>
+              <p className="text-xs text-[#6b706b]">Gestor de eventos · Luanda</p>
             </div>
-            <div className="grid size-10 place-items-center rounded-full bg-[#30483e] text-sm font-bold text-white">
+            <button type="button" className="grid size-10 place-items-center rounded-full bg-[#30483e] text-sm font-bold text-white ring-4 ring-[#30483e]/10 transition hover:ring-[#30483e]/20" aria-label="Abrir perfil">
               GE
-            </div>
+            </button>
           </div>
         </header>
 
-        <main className="min-h-[calc(100vh-5rem)] px-6 py-8 sm:px-10">
+        <main id="main-content" className="min-h-[calc(100dvh-4rem)] px-4 py-6 sm:min-h-[calc(100dvh-5rem)] sm:px-10 sm:py-8">
           <Outlet />
         </main>
       </div>

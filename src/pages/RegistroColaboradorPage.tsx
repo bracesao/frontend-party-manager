@@ -42,12 +42,12 @@ export function RegistroColaboradorPage() {
   }
 
   return (
-    <main className="grid min-h-screen bg-[#f2f0e9] font-manrope lg:grid-cols-[minmax(340px,0.9fr)_minmax(520px,1.1fr)]">
+    <main className="grid min-h-dvh bg-[#f2f0e9] font-manrope lg:grid-cols-[minmax(340px,0.9fr)_minmax(520px,1.1fr)]">
 
       {/* Área visual */}
       <section
         className="
-          relative hidden min-h-screen overflow-hidden
+          relative hidden min-h-dvh overflow-hidden
           bg-[#ba5a3a] p-[42px]
           text-[#f9f8f3]
           lg:flex lg:flex-col lg:justify-between
@@ -105,19 +105,28 @@ export function RegistroColaboradorPage() {
       </section>
 
       {/* Formulário */}
-      <section className="relative flex min-h-screen items-center justify-center bg-[#f2f0e9] px-6 py-12 sm:px-10">
-        <div className="w-full max-w-[560px]">
+      <section className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
+        <div className="relative z-10 w-full max-w-[560px]">
 
-          <p className="mb-10 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#ba5a3a] lg:hidden">
-            party manager
-          </p>
+          <div className="mb-10 flex items-center justify-between lg:hidden">
+            <div className="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#ba5a3a]">
+              <span className="grid size-8 place-items-center rounded-full border border-[#ba5a3a]/40">
+                <CalendarDays size={16} strokeWidth={2.5} />
+              </span>
+              <span>party manager</span>
+            </div>
+
+            <span className="rounded-full border border-[#ba5a3a]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#ba5a3a]/70">
+              Equipa
+            </span>
+          </div>
 
           <div className="mb-8">
             <p className="mb-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#ba5a3a]">
               Gestão de equipa
             </p>
 
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#20231f]">
+            <h2 className="text-3xl font-extrabold tracking-[-0.04em] text-[#20231f] sm:text-4xl">
               Registar colaborador
             </h2>
 
