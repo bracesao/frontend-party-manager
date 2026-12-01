@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Settings, Building, Bell, Shield, Save, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 import { getApiError, getCompany, logout, updateCompany } from '@/lib/api'
 
 export function SettingsPage() {

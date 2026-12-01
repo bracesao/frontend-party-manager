@@ -5,18 +5,6 @@ import { createEmployee, deleteEmployee, getApiError, getTeam, type TeamMember }
 
 type SessionUser = { companyId: string }
 
-const DEPARTMENTS = ['Direção', 'Tecnologia', 'Design', 'Logística', 'Financeiro']
-
-function getInitials(name: string) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-}
-
 export function TeamPage() {
   const [team, setTeam] = useState<TeamMember[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
