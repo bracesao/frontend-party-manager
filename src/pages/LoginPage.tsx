@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -12,15 +12,27 @@ import {
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { getApiError, login } from '@/lib/api'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const [showPassword, setShowPassword] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    sessionStorage.setItem('party-manager-authenticated', 'true')
-    navigate('/dashboard', { replace: true })
+    setBusy(true)
+    setError('')
+    const form = new FormData(event.currentTarget)
+    try {
+      const user = await login(String(form.get('email')), String(form.get('password')))
+      sessionStorage.setItem('party-manager-user', JSON.stringify(user))
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -176,10 +188,13 @@ export function LoginPage() {
               type="submit"
               size="lg"
               className="mt-2 w-full"
+              isLoading={busy}
             >
               Entrar
               <ArrowRight size={18} />
             </Button>
+
+            {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
 
           </form>
 

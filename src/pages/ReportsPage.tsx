@@ -1,143 +1,78 @@
-import {
-  ArrowUpRight,
-  BarChart3,
-  CalendarCheck,
-  CalendarDays,
-  CheckCircle2,
-  DollarSign,
-  Download,
-  PackageCheck,
-  TrendingUp,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BarChart3, CircleDollarSign, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { addExpense, deleteExpense, getApiError, getFinancialSummary, getFinancialTransactions, updateExpense, type FinancialSummary, type FinancialTransaction } from '@/lib/api'
 
-const metrics = [
-  { label: 'Receita total', value: '850.000 AOA', note: '+15% este mês', icon: DollarSign, tone: 'bg-[#e6f4eb] text-[#23734b]' },
-  { label: 'Reservas ativas', value: '12 eventos', note: '+3 face ao mês anterior', icon: CalendarCheck, tone: 'bg-[#e8eefb] text-[#4564a4]' },
-  { label: 'Taxa de ocupação', value: '78%', note: 'Alta procura em mobiliário', icon: BarChart3, tone: 'bg-[#fff0d9] text-[#a15c1d]' },
-  { label: 'Ativos no inventário', value: '145 unidades', note: '95% disponíveis', icon: PackageCheck, tone: 'bg-[#f5eafa] text-[#7d4a9c]' },
-]
-
-const bars = [38, 48, 42, 63, 54, 72, 61, 84, 76, 92, 82, 100]
+type SessionUser = { companyId: string }
+type ExpenseCategory = 'MATERIALS' | 'LABOR' | 'TRANSPORT' | 'RENTAL' | 'OTHER'
+type ExpenseMethod = 'CASH' | 'BANK_TRANSFER' | 'MULTICAIXA_EXPRESS'
+const dateRange = () => {
+  const endDate = new Date().toISOString()
+  const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0)
+  return { startDate: start.toISOString(), endDate }
+}
+const formatMoney = (amount: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(amount)
+const formatDate = (date: string) => new Intl.DateTimeFormat('pt-AO', { dateStyle: 'medium' }).format(new Date(date))
 
 export function ReportsPage() {
-  return (
-    <div className="modern-page mx-auto max-w-7xl space-y-8">
-      <header className="relative overflow-hidden rounded-[2rem] bg-[#263a32] px-6 py-7 text-white shadow-xl shadow-[#263a32]/10 sm:px-8 sm:py-9">
-        <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/75 backdrop-blur">
-              <BarChart3 size={14} /> Análise e desempenho
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-[-0.05em] sm:text-4xl">
-              O pulso do seu negócio.
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/65 sm:text-base">
-              Transforme os dados dos seus eventos em decisões mais rápidas e rentáveis.
-            </p>
-          </div>
-          <button type="button" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20">
-            <Download size={16} /> Exportar relatório
-          </button>
-        </div>
-        <div className="pointer-events-none absolute -right-20 -top-32 size-80 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -bottom-48 right-24 size-96 rounded-full border border-white/10" />
-      </header>
+  const companyId = (JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as SessionUser).companyId
+  const [summary, setSummary] = useState<FinancialSummary | null>(null)
+  const [transactions, setTransactions] = useState<FinancialTransaction[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [modal, setModal] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [description, setDescription] = useState('')
+  const [category, setCategory] = useState<ExpenseCategory>('MATERIALS')
+  const [amount, setAmount] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState<ExpenseMethod>('CASH')
+  const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10))
+  const [editingExpense, setEditingExpense] = useState<FinancialTransaction | null>(null)
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-bold text-[#20231f]">Resumo de performance</p>
-          <p className="mt-1 text-xs text-[#858a84]">Comparação com os últimos 30 dias</p>
-        </div>
-        <select className="w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#30483e] shadow-sm outline-none transition focus:border-[#30483e] sm:w-auto">
-          <option>Últimos 30 dias</option>
-          <option>Últimos 90 dias</option>
-          <option>Este ano</option>
-        </select>
-      </div>
+  async function loadReport() {
+    setLoading(true); setError('')
+    const range = dateRange()
+    try {
+      const [summaryData, transactionData] = await Promise.all([getFinancialSummary(companyId, range.startDate, range.endDate), getFinancialTransactions(companyId, range.startDate, range.endDate)])
+      setSummary(summaryData); setTransactions(transactionData)
+    } catch (err) { setError(getApiError(err)) } finally { setLoading(false) }
+  }
+  useEffect(() => { void loadReport() }, [companyId])
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map(({ label, value, note, icon: Icon, tone }) => (
-          <article key={label} className="group rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-[#263a32]/[0.06]">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold text-[#6b706b]">{label}</p>
-              <span className={`grid size-10 place-items-center rounded-xl ${tone}`}><Icon size={18} /></span>
-            </div>
-            <p className="mt-5 text-2xl font-extrabold tracking-[-0.04em] text-[#20231f]">{value}</p>
-            <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#23734b]"><TrendingUp size={13} />{note}</p>
-          </article>
-        ))}
-      </section>
+  async function createExpense(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError('')
+    try {
+      const expense = { description, category, amount: Number(amount), paymentMethod, expenseDate: new Date(`${expenseDate}T12:00:00`).toISOString(), reservationId: editingExpense?.reservationId ?? null }
+      if (editingExpense) await updateExpense(companyId, editingExpense.id, expense)
+      else await addExpense(companyId, expense)
+      setModal(false); setEditingExpense(null); setDescription(''); setAmount(''); setExpenseDate(new Date().toISOString().slice(0, 10))
+      await loadReport()
+    } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
+  }
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
-        <article className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-[#20231f]">Receita ao longo do tempo</h2>
-              <p className="mt-1 text-sm text-[#858a84]">Desempenho financeiro dos seus eventos</p>
-            </div>
-            <span className="hidden items-center gap-1.5 text-xs font-semibold text-[#23734b] sm:inline-flex"><span className="size-2 rounded-full bg-[#23734b]" /> Receita</span>
-          </div>
-          <div className="mt-8 flex h-56 items-end gap-2 border-b border-l border-black/[0.08] px-3 sm:gap-4 sm:px-5">
-            {bars.map((height, index) => (
-              <div key={index} className="group flex h-full flex-1 items-end">
-                <div className="relative w-full rounded-t-lg bg-gradient-to-t from-[#30483e] to-[#6e9a80] opacity-80 transition-all group-hover:opacity-100" style={{ height: `${height}%` }}>
-                  <span className="absolute -top-7 left-1/2 hidden -translate-x-1/2 rounded-md bg-[#20231f] px-1.5 py-1 text-[10px] font-bold text-white group-hover:block">{Math.round(height * 8.5)}k</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex justify-between px-1 text-[10px] font-medium text-[#9a9e99] sm:px-5">
-            {['Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out'].map((month) => <span key={month}>{month}</span>)}
-          </div>
-          <div className="mt-6 flex items-center justify-between rounded-xl bg-[#f7f8f5] px-4 py-3">
-            <span className="text-xs text-[#6b706b]">Receita gerada este período</span>
-            <span className="text-sm font-extrabold text-[#20231f]">850.000 AOA</span>
-          </div>
-        </article>
+  async function removeExpense(item: FinancialTransaction) {
+    if (!window.confirm('Eliminar esta despesa?')) return
+    try { await deleteExpense(companyId, item.id); await loadReport() }
+    catch (err) { setError(getApiError(err)) }
+  }
 
-        <article className="rounded-2xl bg-[#f8ead5] p-6 text-[#20231f] shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="grid size-11 place-items-center rounded-xl bg-white/70 text-[#a15c1d]"><CalendarDays size={20} /></div>
-            <ArrowUpRight size={20} className="text-[#a15c1d]" />
-          </div>
-          <p className="mt-8 text-sm font-semibold text-[#7d5b39]">Próximo objetivo</p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.04em]">Mais 4 reservas este mês</h2>
-          <p className="mt-3 text-sm leading-6 text-[#7d5b39]">Está a 67% do objetivo mensal. Continue a acompanhar os leads em aberto.</p>
-          <div className="mt-7 h-2 overflow-hidden rounded-full bg-[#d9bd91]"><div className="h-full w-[67%] rounded-full bg-[#a15c1d]" /></div>
-          <p className="mt-2 text-right text-xs font-bold text-[#7d5b39]">8 de 12 reservas</p>
-        </article>
-      </section>
+  function editExpense(item: FinancialTransaction) {
+    setEditingExpense(item); setDescription(item.description); setAmount(String(item.amount))
+    setCategory(item.category as ExpenseCategory); setPaymentMethod(item.paymentMethod as ExpenseMethod)
+    setExpenseDate(item.transactionDate.slice(0, 10)); setModal(true)
+  }
 
-      <section className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col gap-2 border-b border-black/[0.06] pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-[#20231f]">Desempenho do inventário</h2>
-            <p className="mt-1 text-sm text-[#858a84]">Veja quais categorias estão a gerar mais procura.</p>
-          </div>
-          <span className="text-xs font-semibold text-[#6b706b]">Atualizado hoje, 09:42</span>
-        </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          {[
-            { label: 'Mobiliário', value: 85, color: 'bg-[#30483e]' },
-            { label: 'Estruturas e tendas', value: 60, color: 'bg-[#648e72]' },
-            { label: 'Som e audiovisual', value: 40, color: 'bg-[#a15c1d]' },
-          ].map(({ label, value, color }) => (
-            <div key={label}>
-              <div className="mb-2 flex items-center justify-between text-xs font-bold text-[#6b706b]"><span>{label}</span><span className="text-[#20231f]">{value}%</span></div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-[#eef0eb]"><div className={`h-full rounded-full ${color}`} style={{ width: `${value}%` }} /></div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-7 grid gap-3 border-t border-black/[0.06] pt-5 sm:grid-cols-3">
-          {[
-            { label: 'Melhor categoria', value: 'Mobiliário', icon: CheckCircle2 },
-            { label: 'Eventos este mês', value: '12 confirmados', icon: CalendarCheck },
-            { label: 'Crescimento', value: '+15% mensal', icon: TrendingUp },
-          ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex items-center gap-3 rounded-xl bg-[#f7f8f5] p-3"><Icon size={17} className="text-[#23734b]" /><div><p className="text-[11px] text-[#858a84]">{label}</p><p className="mt-0.5 text-xs font-bold text-[#20231f]">{value}</p></div></div>
-          ))}
-        </div>
-      </section>
-    </div>
-  )
+  const metrics = [
+    { name: 'Receita confirmada', amount: summary?.totalReceived, icon: TrendingUp },
+    { name: 'Despesas', amount: summary?.totalExpenses, icon: TrendingDown },
+    { name: 'Fluxo líquido', amount: summary?.netFlow, icon: CircleDollarSign },
+  ]
+
+  return <div className="min-h-screen space-y-8 bg-[#FBF9F5] p-6 text-slate-800 lg:p-8">
+    <header className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between"><div><div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800"><BarChart3 size={16} />Análise financeira</div><h1 className="text-3xl font-extrabold text-emerald-950">Relatórios</h1><p className="mt-1 text-sm text-slate-600">Movimentos reais deste mês.</p></div><Button onClick={() => { setEditingExpense(null); setDescription(''); setAmount(''); setCategory('MATERIALS'); setPaymentMethod('CASH'); setExpenseDate(new Date().toISOString().slice(0, 10)); setModal(true) }} className="inline-flex items-center gap-2 bg-emerald-900 text-white"><Plus size={17} />Registar despesa</Button></header>
+    {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    <section className="grid gap-4 sm:grid-cols-3">{metrics.map(({ name, amount: value, icon: Icon }) => <article key={name} className="space-y-2 rounded-2xl border border-emerald-900/10 bg-white p-6"><div className="flex items-center justify-between text-slate-500"><span className="text-xs font-bold uppercase tracking-wider">{name}</span><Icon className="text-emerald-800" size={20} /></div><p className="text-2xl font-extrabold text-emerald-950">{loading ? '…' : formatMoney(value ?? 0)}</p></article>)}</section>
+    <section className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-white"><header className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold text-emerald-950">Transações</h2></header>{transactions.length ? <div className="divide-y">{transactions.map((item) => <article key={`${item.type}-${item.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="font-semibold">{item.description}</p><p className="text-xs text-slate-500">{item.category} · {item.paymentMethod} · {formatDate(item.transactionDate)}</p></div><div className="flex items-center gap-3"><p className={`font-bold ${item.type === 'INCOME' ? 'text-emerald-800' : 'text-rose-700'}`}>{item.type === 'EXPENSE' ? '−' : '+'}{formatMoney(item.amount)}</p>{item.type === 'EXPENSE' && <><button type="button" onClick={() => editExpense(item)} aria-label="Editar despesa" className="text-slate-500 hover:text-emerald-800"><Pencil size={16} /></button><button type="button" onClick={() => void removeExpense(item)} aria-label="Eliminar despesa" className="text-slate-500 hover:text-rose-700"><Trash2 size={16} /></button></>}</div></article>)}</div> : <p className="p-8 text-center text-sm text-slate-600">{loading ? 'A carregar transações…' : 'Sem transações neste período.'}</p>}</section>
+    {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={createExpense} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">{editingExpense ? 'Editar despesa' : 'Registar despesa'}</h2><label className="block text-sm">Descrição<input required maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Categoria<select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="mt-1 w-full rounded border p-2"><option value="MATERIALS">Materiais</option><option value="LABOR">Mão de obra</option><option value="TRANSPORT">Transporte</option><option value="RENTAL">Aluguer</option><option value="OTHER">Outra</option></select></label><label className="block text-sm">Valor (AOA)<input required min="1" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Método de pagamento<select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as ExpenseMethod)} className="mt-1 w-full rounded border p-2"><option value="CASH">Dinheiro</option><option value="BANK_TRANSFER">Transferência bancária</option><option value="MULTICAIXA_EXPRESS">Multicaixa Express</option></select></label><label className="block text-sm">Data<input required type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => { setModal(false); setEditingExpense(null) }}>Cancelar</Button><Button type="submit" isLoading={busy}>{editingExpense ? 'Guardar alterações' : 'Guardar despesa'}</Button></div></form></div>}
+  </div>
 }

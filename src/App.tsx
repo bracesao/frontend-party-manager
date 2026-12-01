@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
@@ -12,16 +13,27 @@ import { PaymentsPage } from '@/pages/PaymentsPage'
 import { TasksPage } from '@/pages/TasksPage'
 import { TeamPage } from '@/pages/TeamPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { resumeSession } from '@/lib/api'
 
 function ProtectedRoutes() {
-  const isAuthenticated =
-    sessionStorage.getItem('party-manager-authenticated') === 'true'
+  const [status, setStatus] = useState<'checking' | 'authenticated' | 'guest'>('checking')
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
-  }
+  useEffect(() => {
+    resumeSession()
+      .then((user) => {
+        sessionStorage.setItem('party-manager-user', JSON.stringify(user))
+        setStatus('authenticated')
+      })
+      .catch(() => {
+        sessionStorage.removeItem('party-manager-user')
+        setStatus('guest')
+      })
+  }, [])
 
-  return <AppLayout />
+  if (status === 'checking') return <div className="p-8 text-sm text-gray-600">A verificar sessão…</div>
+  if (status === 'guest') return <Navigate to="/login" replace />
+
+  return <Outlet />
 }
 
 export default function App() {
@@ -32,13 +44,10 @@ export default function App() {
         path="/registro-empresa"
         element={<RegistroEmpresaPage />}
       />
-      <Route
-        path="/registro-colaborador"
-        element={<RegistroColaboradorPage />}
-      />
-      
       {/* Rotas Protegidas pelo Layout Principal */}
       <Route element={<ProtectedRoutes />}>
+        <Route path="/registro-colaborador" element={<RegistroColaboradorPage />} />
+        <Route element={<AppLayout />}>
         <Route
           path="/dashboard"
           element={<DashboardPage />}
@@ -57,6 +66,7 @@ export default function App() {
         <Route path="/tarefas" element={<TasksPage />} />
         <Route path="/equipa" element={<TeamPage />} />
         <Route path="/definicoes" element={<SettingsPage />} />
+        </Route>
       </Route>
 
       {/* Rota Fallback para URLs inválidas */}

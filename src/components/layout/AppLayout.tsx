@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
+import { logout } from '@/lib/api'
 
 const navigationGroups = [
   {
@@ -50,9 +51,15 @@ export function AppLayout() {
     .flatMap((group) => group.links)
     .find((link) => link.to === pathname)?.label ?? 'Party Manager'
 
-  function handleLogout() {
-    sessionStorage.removeItem('party-manager-authenticated')
-    navigate('/login', { replace: true })
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // Local navigation still clears the UI if the API session has expired.
+    } finally {
+      sessionStorage.removeItem('party-manager-user')
+      navigate('/login', { replace: true })
+    }
   }
 
   return (
