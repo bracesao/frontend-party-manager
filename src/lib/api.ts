@@ -13,7 +13,7 @@ interface ApiErrorBody {
   detail?: string
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:10000').replace(/\/$/, '')
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export const api = axios.create({
   baseURL: `${apiBaseUrl}/api/v1`,
