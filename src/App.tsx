@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
@@ -30,7 +31,7 @@ function ProtectedRoutes() {
       })
   }, [])
 
-  if (status === 'checking') return <div className="p-8 text-sm text-gray-600">A verificar sessão…</div>
+  if (status === 'checking') return <main className="mx-auto max-w-7xl p-6"><LoadingState label="A verificar sessão..." /></main>
   if (status === 'guest') return <Navigate to="/login" replace />
 
   return <Outlet />

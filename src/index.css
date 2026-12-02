@@ -117,3 +117,28 @@
         outline-offset: 2px;
     }
 }
+
+@layer utilities {
+    #main-content .bg-white {
+        background-color: #fffdf8;
+    }
+
+    #main-content .bg-white[class*='border'] {
+        border-color: rgb(48 72 62 / 12%);
+    }
+
+    #main-content article.bg-white,
+    #main-content section.bg-white {
+        box-shadow: 0 10px 28px rgb(38 58 50 / 5%);
+    }
+
+    #main-content article.bg-white {
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    #main-content article.bg-white:hover {
+        border-color: rgb(48 72 62 / 20%);
+        box-shadow: 0 14px 32px rgb(38 58 50 / 8%);
+        transform: translateY(-1px);
+    }
+}

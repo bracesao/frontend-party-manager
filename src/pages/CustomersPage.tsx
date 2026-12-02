@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Mail, MapPin, Phone, Plus, Search, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { addCustomer, getApiError, listCustomers, type Customer } from '@/lib/api'
 
 export function CustomersPage() {
@@ -14,10 +15,15 @@ export function CustomersPage() {
   const [address, setAddress] = useState('')
   const [identityDocument, setIdentityDocument] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    listCustomers(companyId).then(setCustomers).catch((err: unknown) => setError(getApiError(err)))
+    setLoading(true)
+    listCustomers(companyId)
+      .then(setCustomers)
+      .catch((err: unknown) => setError(getApiError(err)))
+      .finally(() => setLoading(false))
   }, [companyId])
 
   const filteredCustomers = useMemo(() => customers.filter((customer) =>
@@ -48,7 +54,7 @@ export function CustomersPage() {
       </div>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <div className="flex items-center gap-3 rounded-xl border border-black/5 bg-white px-4 py-3 shadow-sm"><Search size={18} className="text-[#6b706b]" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar por nome, email ou telefone..." className="w-full bg-transparent text-sm outline-none" aria-label="Pesquisar clientes" /></div>
-      {filteredCustomers.length ? <section className="grid gap-4 lg:grid-cols-2">{filteredCustomers.map((customer) => <article key={customer.id} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm">
+      {loading ? <LoadingState label="A carregar clientes..." /> : filteredCustomers.length ? <section className="grid gap-4 lg:grid-cols-2">{filteredCustomers.map((customer) => <article key={customer.id} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm">
         <div className="flex items-start gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#e5f0e9] text-[#23734b]"><UserRound size={21} /></span><div><h2 className="font-extrabold text-[#20231f]">{customer.name}</h2><p className="mt-1 text-xs text-[#6b706b]">{customer.identityDocument || 'Cliente'}</p></div></div>
         <div className="mt-5 grid gap-2 text-sm text-[#6b706b] sm:grid-cols-2"><span className="inline-flex items-center gap-2"><Phone size={15} />{customer.phone}</span><span className="inline-flex items-center gap-2 truncate"><Mail size={15} />{customer.email || 'Sem email'}</span><span className="inline-flex items-center gap-2"><MapPin size={15} />{customer.address || 'Sem morada'}</span></div>
       </article>)}</section> : <p className="rounded-xl border border-dashed border-black/10 bg-white p-8 text-center text-sm text-[#6b706b]">{customers.length ? 'Nenhum cliente corresponde à pesquisa.' : 'Ainda não existem clientes registados.'}</p>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CircleDollarSign, FileText, Plus, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { LoadingState } from '@/components/ui/LoadingState'
 import {
   addPayment,
   getApiError,
@@ -34,21 +35,28 @@ export function PaymentsPage() {
   const [method, setMethod] = useState<PaymentRecord['method']>('IBAN')
   const [proofReference, setProofReference] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [busyReceiptId, setBusyReceiptId] = useState('')
+  const [busyDecisionId, setBusyDecisionId] = useState('')
   const [error, setError] = useState('')
 
   async function reload() {
-    const [reservationData, customerData, receiptData] = await Promise.all([
-      listReservations(user.companyId),
-      listCustomers(user.companyId),
-      listReceipts(),
-    ])
-    const paymentData = await listPayments(user.companyId, reservationData)
-    setReservations(reservationData)
-    setCustomers(customerData)
-    setReceipts(receiptData)
-    setPayments(paymentData)
-    if (!reservationId && reservationData[0]) setReservationId(reservationData[0].id)
+    setLoading(true)
+    try {
+      const [reservationData, customerData, receiptData] = await Promise.all([
+        listReservations(user.companyId),
+        listCustomers(user.companyId),
+        listReceipts(),
+      ])
+      const paymentData = await listPayments(user.companyId, reservationData)
+      setReservations(reservationData)
+      setCustomers(customerData)
+      setReceipts(receiptData)
+      setPayments(paymentData)
+      if (!reservationId && reservationData[0]) setReservationId(reservationData[0].id)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -85,12 +93,15 @@ export function PaymentsPage() {
   async function decide(payment: PaymentRecord, action: 'confirm' | 'reject') {
     const reservation = reservationById[payment.reservationId]
     if (!reservation) return
+    setBusyDecisionId(payment.id)
     setError('')
     try {
       const updated = await validatePayment(user.companyId, reservation, payment, user.userId, action)
       setPayments((current) => current.map((item) => item.id === updated.id ? updated : item))
     } catch (err) {
       setError(getApiError(err))
+    } finally {
+      setBusyDecisionId('')
     }
   }
 
@@ -133,6 +144,7 @@ export function PaymentsPage() {
 
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
+    {loading ? <LoadingState label="A carregar pagamentos e recibos..." /> : <>
     <section className="grid gap-4 sm:grid-cols-3">
       {[
         { label: 'Pagamentos', value: payments.length },
@@ -161,8 +173,8 @@ export function PaymentsPage() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold">{payment.status === 'CONFIRMED' ? 'Confirmado' : payment.status === 'REJECTED' ? 'Rejeitado' : 'Pendente'}</span>
             {payment.status === 'PENDING' && <>
-              <Button size="sm" onClick={() => void decide(payment, 'confirm')}>Confirmar</Button>
-              <Button size="sm" variant="danger" onClick={() => void decide(payment, 'reject')}>Rejeitar</Button>
+              <Button size="sm" onClick={() => void decide(payment, 'confirm')} isLoading={busyDecisionId === payment.id}>Confirmar</Button>
+              <Button size="sm" variant="danger" onClick={() => void decide(payment, 'reject')} isLoading={busyDecisionId === payment.id}>Rejeitar</Button>
             </>}
             {payment.status === 'CONFIRMED' && (receipt
               ? <Button size="sm" variant="outline" onClick={() => printExistingReceipt(receipt)}>Abrir PDF</Button>
@@ -188,6 +200,7 @@ export function PaymentsPage() {
         </div>
       </article>)}</div> : <p className="p-6 text-sm text-slate-600">Ainda não há recibos emitidos.</p>}
     </section>
+    </>}
 
     {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
       <form onSubmit={create} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl">

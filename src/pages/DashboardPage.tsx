@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, CircleDollarSign, Package, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { getApiError, getFinancialSummary, listEvents, listMaterials, type EventRecord, type FinancialSummary, type Material } from '@/lib/api'
 
 type MaterialWithUnits = Material & { units: { status: string }[] }
@@ -41,7 +42,9 @@ export function DashboardPage() {
   return <div className="mx-auto max-w-7xl space-y-8">
     <header><p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">Party Manager</p><h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">Dashboard</h1><p className="mt-2 text-sm text-[#6b706b]">Resumo atualizado a partir dos dados da empresa.</p></header>
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"><TriangleAlert className="mr-2 inline" size={16} />{error}</p>}
-    <section className="grid gap-4 md:grid-cols-3" aria-label="Indicadores"><>{cards.map(({ label, value, detail, icon: Icon }) => <article key={label} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm"><div className="flex justify-between"><div><p className="text-sm font-semibold text-[#6b706b]">{label}</p><p className="mt-3 text-2xl font-extrabold text-[#20231f]">{loading ? '…' : value}</p></div><Icon className="text-emerald-800" /></div><p className="mt-2 text-xs text-[#858a84]">{detail}</p></article>)}</></section>
-    <section className="rounded-xl border border-black/5 bg-white shadow-sm"><div className="border-b border-black/5 px-5 py-5"><h2 className="text-lg font-extrabold text-[#20231f]">Eventos da empresa</h2><p className="mt-1 text-sm text-[#6b706b]">Lista obtida do backend.</p></div>{events.length ? <ul className="divide-y divide-black/5">{events.map((event) => <li key={event.id} className="flex items-center justify-between gap-4 px-5 py-4"><div><p className="font-bold">{event.title}</p><p className="text-xs text-slate-500">{event.status}</p></div></li>)}</ul> : <p className="px-5 py-8 text-sm text-slate-600">{loading ? 'A carregar…' : 'Ainda não existem eventos.'}</p>}<div className="border-t border-black/5 px-5 py-4"><Link to="/pacotes" className="text-sm font-bold text-emerald-900 hover:underline">Gerir eventos e pacotes</Link></div></section>
+    {loading ? <LoadingState label="A carregar o painel..." /> : <>
+      <section className="grid gap-4 md:grid-cols-3" aria-label="Indicadores"><>{cards.map(({ label, value, detail, icon: Icon }) => <article key={label} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm"><div className="flex justify-between"><div><p className="text-sm font-semibold text-[#6b706b]">{label}</p><p className="mt-3 text-2xl font-extrabold text-[#20231f]">{value}</p></div><Icon className="text-emerald-800" /></div><p className="mt-2 text-xs text-[#858a84]">{detail}</p></article>)}</></section>
+      <section className="rounded-xl border border-black/5 bg-white shadow-sm"><div className="border-b border-black/5 px-5 py-5"><h2 className="text-lg font-extrabold text-[#20231f]">Eventos da empresa</h2><p className="mt-1 text-sm text-[#6b706b]">Lista obtida do backend.</p></div>{events.length ? <ul className="divide-y divide-black/5">{events.map((event) => <li key={event.id} className="flex items-center justify-between gap-4 px-5 py-4"><div><p className="font-bold">{event.title}</p><p className="text-xs text-slate-500">{event.status}</p></div></li>)}</ul> : <p className="px-5 py-8 text-sm text-slate-600">Ainda não existem eventos.</p>}<div className="border-t border-black/5 px-5 py-4"><Link to="/pacotes" className="text-sm font-bold text-emerald-900 hover:underline">Gerir eventos e pacotes</Link></div></section>
+    </>}
   </div>
 }

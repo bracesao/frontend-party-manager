@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Settings, Building, Bell, Shield, Save, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
 import { getApiError, getCompany, logout, updateCompany } from '@/lib/api'
 
@@ -19,14 +20,16 @@ export function SettingsPage() {
   const [smsNotifications, setSmsNotifications] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    setLoading(true)
     getCompany(companyId).then((company) => {
       setCompanyName(company.name); setTaxId(company.taxId); setPhone(company.phone)
       setExpressPhone(company.expressPhone); setEmail(company.email); setAddress(company.address)
       setIbans(company.ibans.join(', ')); setDeliveryFee(String(company.deliveryFee))
-    }).catch((err: unknown) => setError(getApiError(err)))
+    }).catch((err: unknown) => setError(getApiError(err))).finally(() => setLoading(false))
   }, [companyId])
 
   async function handleSaveSettings(e: React.FormEvent) {
@@ -55,7 +58,8 @@ export function SettingsPage() {
         ) : undefined}
       />
 
-      <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
+      {loading && <LoadingState label="A carregar definições da empresa..." />}
+      <form onSubmit={handleSaveSettings} className={`${loading ? 'hidden' : ''} max-w-4xl space-y-6`}>
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
         
         {/* Secção 1: Dados da Empresa */}
