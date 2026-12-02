@@ -14,6 +14,7 @@ import { PaymentsPage } from '@/pages/PaymentsPage'
 import { TasksPage } from '@/pages/TasksPage'
 import { TeamPage } from '@/pages/TeamPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { resumeSession } from '@/lib/api'
 
 function ProtectedRoutes() {
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/clientes" element={<CustomersPage />} />
         <Route path="/pacotes" element={<PackagesPage />} />
         <Route path="/pagamentos" element={<PaymentsPage />} />
+        <Route path="/financeiro" element={<ReportsPage />} />
         <Route path="/tarefas" element={<TasksPage />} />
         <Route path="/equipa" element={<TeamPage />} />
         <Route path="/definicoes" element={<SettingsPage />} />

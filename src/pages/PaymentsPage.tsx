@@ -130,7 +130,7 @@ export function PaymentsPage() {
     if (!openReceiptPdf(receipt)) setError('Permita pop-ups para abrir o comprovativo em PDF.')
   }
 
-  return <div className="space-y-8">
+  return <div className="mx-auto max-w-7xl space-y-8">
     <header className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="mb-2 font-mono text-xs uppercase tracking-[0.12em] text-[#30483e]">Controlo financeiro</p>

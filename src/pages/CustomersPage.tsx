@@ -47,7 +47,7 @@ export function CustomersPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <div className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">Base de clientes</p><h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">Clientes</h1><p className="mt-2 text-sm leading-6 text-[#6b706b]">Contactos registados na sua empresa.</p></div>
         <Button onClick={() => setIsModalOpen(true)} className="flex items-center justify-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"><Plus size={18} />Novo cliente</Button>
