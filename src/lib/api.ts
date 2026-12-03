@@ -204,6 +204,10 @@ export function addPackage(companyId: string, eventId: string, name: string, pri
   return api.post<CatalogPackage>(`/companies/${companyId}/events/${eventId}/packages`, { name, price }).then(({ data }) => data)
 }
 
+export function deleteCatalogPackage(companyId: string, item: CatalogPackage) {
+  return api.delete(`/companies/${companyId}/events/${item.eventId}/packages/${item.id}`)
+}
+
 export function listPackageMaterials(companyId: string, item: CatalogPackage) {
   return api.get<CatalogPackageMaterial[]>(`/companies/${companyId}/events/${item.eventId}/packages/${item.id}/materials`).then(({ data }) => data)
 }
