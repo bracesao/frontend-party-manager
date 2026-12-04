@@ -121,6 +121,10 @@ export function addCustomer(companyId: string, input: Omit<Customer, 'id' | 'com
   return api.post<Customer>(`/companies/${companyId}/customers`, input).then(({ data }) => data)
 }
 
+export function deleteCustomer(companyId: string, customerId: string) {
+  return api.delete(`/companies/${companyId}/customers/${customerId}`)
+}
+
 export interface MaterialUnit {
   id: string
   companyId: string
@@ -149,6 +153,10 @@ export function addMaterial(companyId: string, input: Pick<Material, 'name' | 'c
   return api.post<Material>(`/companies/${companyId}/materials`, input).then(({ data }) => data)
 }
 
+export function deleteMaterial(companyId: string, materialId: string) {
+  return api.delete(`/companies/${companyId}/materials/${materialId}`)
+}
+
 export function addMaterialUnit(companyId: string, materialId: string, code: string) {
   return api.post<MaterialUnit>(`/companies/${companyId}/materials/${materialId}/units`, { code }).then(({ data }) => data)
 }
@@ -175,6 +183,10 @@ export function listEvents(companyId: string) {
 
 export function addEvent(companyId: string, title: string, description: string) {
   return api.post<EventRecord>(`/companies/${companyId}/events`, { title, description }).then(({ data }) => data)
+}
+
+export function deleteEvent(companyId: string, eventId: string) {
+  return api.delete(`/companies/${companyId}/events/${eventId}`)
 }
 
 export interface CatalogPackage {
