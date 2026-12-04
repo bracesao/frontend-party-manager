@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { CalendarDays, CircleDollarSign, Package, TriangleAlert } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { CalendarDays, CircleDollarSign, Package, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/Button'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { getApiError, getFinancialSummary, listEvents, listMaterials, type EventRecord, type FinancialSummary, type Material } from '@/lib/api'
 
@@ -23,14 +24,37 @@ export function DashboardPage() {
   const [finance, setFinance] = useState<FinancialSummary | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const refreshDashboard = useCallback(async () => {
+    setRefreshing(true)
+    setError('')
+    const now = new Date().toISOString()
+    try {
+      const [eventData, materialData, financialData] = await Promise.all([
+        listEvents(companyId),
+        listMaterials(companyId),
+        getFinancialSummary(companyId, periodStart(), now),
+      ])
+      setEvents(eventData)
+      setMaterials(materialData)
+      setFinance(financialData)
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [companyId])
 
   useEffect(() => {
-    const now = new Date().toISOString()
-    Promise.all([listEvents(companyId), listMaterials(companyId), getFinancialSummary(companyId, periodStart(), now)])
-      .then(([eventData, materialData, financialData]) => { setEvents(eventData); setMaterials(materialData); setFinance(financialData) })
-      .catch((err: unknown) => setError(getApiError(err)))
-      .finally(() => setLoading(false))
-  }, [companyId])
+    void refreshDashboard()
+    function refreshWhenVisible() {
+      if (!document.hidden) void refreshDashboard()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => document.removeEventListener('visibilitychange', refreshWhenVisible)
+  }, [refreshDashboard])
 
   const units = materials.flatMap((material) => material.units)
   const cards = [
@@ -40,7 +64,7 @@ export function DashboardPage() {
   ]
 
   return <div className="mx-auto max-w-7xl space-y-8">
-    <header><p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">Party Manager</p><h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">Dashboard</h1><p className="mt-2 text-sm text-[#6b706b]">Resumo atualizado a partir dos dados da empresa.</p></header>
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#30483e]">Party Manager</p><h1 className="text-3xl font-extrabold tracking-tight text-[#20231f]">Dashboard</h1><p className="mt-2 text-sm text-[#6b706b]">Resumo atualizado a partir dos dados da empresa.</p></div><Button type="button" variant="outline" isLoading={loading || refreshing} onClick={() => void refreshDashboard()}><RefreshCw size={16} />Atualizar</Button></header>
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"><TriangleAlert className="mr-2 inline" size={16} />{error}</p>}
     {loading ? <LoadingState label="A carregar o painel..." /> : <>
       <section className="grid gap-4 md:grid-cols-3" aria-label="Indicadores"><>{cards.map(({ label, value, detail, icon: Icon }) => <article key={label} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm"><div className="flex justify-between"><div><p className="text-sm font-semibold text-[#6b706b]">{label}</p><p className="mt-3 text-2xl font-extrabold text-[#20231f]">{value}</p></div><Icon className="text-emerald-800" /></div><p className="mt-2 text-xs text-[#858a84]">{detail}</p></article>)}</></section>
