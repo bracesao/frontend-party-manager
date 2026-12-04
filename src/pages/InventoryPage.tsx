@@ -42,6 +42,16 @@ export function InventoryPage() {
       && `${item.name} ${item.description || ''}`.toLowerCase().includes(searchTerm.toLowerCase()),
   ), [materials, searchTerm, selectedCategory])
 
+  function nextUnitCode() {
+    const highestNumber = materials
+      .flatMap((material) => material.units)
+      .reduce((highest, unit) => {
+        const match = /^UNIT-(\d+)$/i.exec(unit.code)
+        return match ? Math.max(highest, Number(match[1])) : highest
+      }, 0)
+    return `UNIT-${String(highestNumber + 1).padStart(3, '0')}`
+  }
+
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError('')
     try {
@@ -50,14 +60,19 @@ export function InventoryPage() {
     } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   }
 
-  async function addUnit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); if (!active) return
+  async function createUnit(code: string) {
+    if (!active) return
     setBusy(true); setError('')
     try {
-      const unit = await addMaterialUnit(companyId, active.id, newCode.trim().toUpperCase())
+      const unit = await addMaterialUnit(companyId, active.id, code)
       const updated = { ...active, units: [...active.units, unit] }
       setActive(updated); setMaterials((items) => items.map((item) => item.id === updated.id ? updated : item)); setNewCode('')
     } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
+  }
+
+  async function addUnit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    await createUnit(newCode.trim().toUpperCase())
   }
 
   async function changeStatus(unit: MaterialUnit, status: MaterialUnit['status']) {
@@ -86,6 +101,6 @@ export function InventoryPage() {
     {loading ? <LoadingState label="A carregar inventário..." /> : filtered.length ? <div className="hidden overflow-hidden rounded-xl border border-emerald-900/10 bg-white md:block"><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-emerald-950/5 text-xs uppercase text-emerald-900"><tr><th className="px-5 py-3">Material</th><th className="px-5 py-3">Categoria</th><th className="px-5 py-3">Unidades</th><th className="px-5 py-3">Disponíveis</th><th className="px-5 py-3"></th></tr></thead><tbody className="divide-y">{filtered.map((item) => <tr key={item.id}><td className="px-5 py-4"><p className="font-semibold">{item.name}</p><p className="text-xs text-slate-500">{item.description || 'Sem descrição'}</p></td><td className="px-5 py-4">{item.category}</td><td className="px-5 py-4">{item.units.length}</td><td className="px-5 py-4">{item.units.filter((unit) => unit.status === 'AVAILABLE').length}</td><td className="px-5 py-4 text-right"><Button size="sm" variant="outline" onClick={() => setActive(item)}>Gerir unidades</Button></td></tr>)}</tbody></table></div></div> : <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-600">{materials.length ? 'Nenhum material corresponde à pesquisa.' : 'Ainda não há materiais no inventário.'}</p>}
 
     {createOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={create} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">Novo material</h2><label className="block text-sm">Nome<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Categoria<input required value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Descrição<textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button><Button type="submit" isLoading={busy}>Guardar</Button></div></form></div>}
-    {active && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><section className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-xl bg-white p-6 shadow-xl"><header className="flex justify-between"><div><h2 className="text-xl font-bold">{active.name}</h2><p className="text-sm text-slate-500">Unidades e respetivo estado</p></div><button type="button" onClick={() => setActive(null)} aria-label="Fechar">×</button></header><form onSubmit={addUnit} className="flex gap-2"><input required value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Código da unidade" className="min-w-0 flex-1 rounded-lg border p-2" /><Button type="submit" isLoading={busy}>Adicionar</Button></form>{active.units.length ? <div className="divide-y">{active.units.map((unit) => <div key={unit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="font-mono text-sm">{unit.code}</span><div className="flex items-center gap-2"><span className="text-slate-500">{unit.status === 'AVAILABLE' ? <CheckCircle2 size={16} /> : unit.status === 'RENTED' ? <Clock size={16} /> : unit.status === 'DAMAGED' ? <AlertTriangle size={16} /> : <XCircle size={16} />}</span><select value={unit.status} onChange={(e) => void changeStatus(unit, e.target.value as MaterialUnit['status'])} className="rounded border px-2 py-1 text-sm">{UNIT_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}</select><button type="button" onClick={() => void removeUnit(unit)} className="text-rose-700" aria-label={`Remover ${unit.code}`}>×</button></div></div>)}</div> : <p className="text-sm text-slate-500">Este material ainda não tem unidades.</p>}</section></div>}
+    {active && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><section className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-xl bg-white p-6 shadow-xl"><header className="flex justify-between"><div><h2 className="text-xl font-bold">{active.name}</h2><p className="text-sm text-slate-500">Unidades e respetivo estado</p></div><button type="button" onClick={() => setActive(null)} aria-label="Fechar">×</button></header><form onSubmit={addUnit} className="flex gap-2"><input required value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Código da unidade" className="min-w-0 flex-1 rounded-lg border p-2" /><Button type="submit" isLoading={busy}>Adicionar</Button></form><Button type="button" variant="outline" isLoading={busy} onClick={() => void createUnit(nextUnitCode())}>Adicionar automaticamente ({nextUnitCode()})</Button>{active.units.length ? <div className="divide-y">{active.units.map((unit) => <div key={unit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="font-mono text-sm">{unit.code}</span><div className="flex items-center gap-2"><span className="text-slate-500">{unit.status === 'AVAILABLE' ? <CheckCircle2 size={16} /> : unit.status === 'RENTED' ? <Clock size={16} /> : unit.status === 'DAMAGED' ? <AlertTriangle size={16} /> : <XCircle size={16} />}</span><select value={unit.status} onChange={(e) => void changeStatus(unit, e.target.value as MaterialUnit['status'])} className="rounded border px-2 py-1 text-sm">{UNIT_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}</select><button type="button" onClick={() => void removeUnit(unit)} className="text-rose-700" aria-label={`Remover ${unit.code}`}>×</button></div></div>)}</div> : <p className="text-sm text-slate-500">Este material ainda não tem unidades.</p>}</section></div>}
   </div>
 }
