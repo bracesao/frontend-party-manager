@@ -1,11 +1,13 @@
 import axios from 'axios'
 
+export type UserRole = 'COMPANY_OWNER' | 'EMPLOYEE'
+
 export interface AuthUser {
   userId: string
   companyId: string
   name: string
   email: string
-  role: 'MANAGER' | 'EMPLOYEE'
+  role: UserRole
 }
 
 interface ApiErrorBody {
@@ -82,7 +84,7 @@ export interface TeamMember {
   name: string
   email: string
   phone: string
-  role: 'MANAGER' | 'EMPLOYEE'
+  role: UserRole
   status: 'ACTIVE' | 'INACTIVE'
 }
 
