@@ -75,7 +75,7 @@ export function TeamPage() {
       {loading ? <LoadingState label="A carregar equipa..." /> : team.length ? <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {team.map((member) => <article key={member.id} className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-xs">
           <div className="flex items-start justify-between">
-            <div><span className="rounded-md bg-emerald-950/5 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800">{member.role === 'MANAGER' ? 'Gestor' : 'Colaborador'}</span><h2 className="mt-2 text-lg font-bold text-emerald-950">{member.name}</h2><p className="text-xs text-slate-500">{member.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}</p></div>
+            <div><span className="rounded-md bg-emerald-950/5 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800">{member.role === 'COMPANY_OWNER' ? 'Dono da empresa' : 'Colaborador'}</span><h2 className="mt-2 text-lg font-bold text-emerald-950">{member.name}</h2><p className="text-xs text-slate-500">{member.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}</p></div>
             <Button type="button" size="sm" variant="outline" aria-label={`Remover ${member.name}`} onClick={() => void handleDeleteMember(member.id)} isLoading={busyDeletingUserId === member.id}><Trash2 size={15} /></Button>
           </div>
           <div className="space-y-2 border-t border-slate-100 pt-2 text-xs text-slate-600"><div className="flex items-center gap-2"><Mail size={14} />{member.email}</div><div className="flex items-center gap-2"><Phone size={14} />{member.phone}</div></div>
