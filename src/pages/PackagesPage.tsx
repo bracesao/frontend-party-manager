@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Layers3, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, Layers3, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { LoadingState } from '@/components/ui/LoadingState'
-import { addEvent, addPackage, addPackageMaterial, deleteCatalogPackage, deleteEvent, getApiError, listEvents, listMaterials, listPackageMaterials, listPackages, type CatalogPackage, type CatalogPackageMaterial, type EventRecord, type Material } from '@/lib/api'
+import { addEvent, addPackage, addPackageMaterial, deleteCatalogPackage, deleteEvent, getApiError, listEvents, listMaterials, listPackageMaterials, listPackages, removePackageMaterial, setCatalogPackageStatus, updateCatalogPackage, updatePackageMaterial, type CatalogPackage, type CatalogPackageMaterial, type EventRecord, type Material } from '@/lib/api'
 
 type SessionUser = { companyId: string }
 const formatMoney = (amount: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(amount)
@@ -15,9 +15,16 @@ export function PackagesPage() {
   const [materials, setMaterials] = useState<Material[]>([])
   const [packageMaterials, setPackageMaterials] = useState<Record<string, CatalogPackageMaterial[]>>({})
   const [materialDraft, setMaterialDraft] = useState<Record<string, { materialId: string; quantity: string }>>({})
+  const [quantityDraft, setQuantityDraft] = useState<Record<string, string>>({})
+  const [busyMaterialKey, setBusyMaterialKey] = useState('')
+  const [materialToRemove, setMaterialToRemove] = useState<{ pkg: CatalogPackage; part: CatalogPackageMaterial } | null>(null)
   const [eventNames, setEventNames] = useState<Record<string, string>>({})
   const [eventModal, setEventModal] = useState(false)
   const [packageModal, setPackageModal] = useState(false)
+  const [editingPackage, setEditingPackage] = useState<CatalogPackage | null>(null)
+  const [editPackageName, setEditPackageName] = useState('')
+  const [editPackagePrice, setEditPackagePrice] = useState('')
+  const [editPackageStatus, setEditPackageStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE')
   const [eventTitle, setEventTitle] = useState('')
   const [eventDescription, setEventDescription] = useState('')
   const [packageName, setPackageName] = useState('')
@@ -65,16 +72,86 @@ export function PackagesPage() {
     } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   }
 
+  function openEditPackage(item: CatalogPackage) {
+    setEditingPackage(item)
+    setEditPackageName(item.name)
+    setEditPackagePrice(String(item.price))
+    setEditPackageStatus(item.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE')
+    setError('')
+  }
+
+  async function saveEditedPackage(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!editingPackage) return
+    setBusy(true); setError('')
+    try {
+      let updated = await updateCatalogPackage(companyId, editingPackage, {
+        name: editPackageName.trim(),
+        price: Number(editPackagePrice),
+      })
+      if (editPackageStatus !== editingPackage.status) {
+        updated = await setCatalogPackageStatus(companyId, editingPackage, editPackageStatus)
+      }
+      setPackages((current) => current.map((candidate) => candidate.id === updated.id ? updated : candidate))
+      setEditingPackage(null)
+    } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
+  }
+
   async function savePackageMaterial(e: React.FormEvent<HTMLFormElement>, item: CatalogPackage) {
     e.preventDefault()
     const draft = materialDraft[item.id]
     if (!draft?.materialId) return
+    setBusyMaterialKey(`add:${item.id}`)
     setError('')
     try {
-      const added = await addPackageMaterial(companyId, item, draft.materialId, Number(draft.quantity))
+      const added = await addPackageMaterial(companyId, item, draft.materialId, Number(draft.quantity || 1))
       setPackageMaterials((current) => ({ ...current, [item.id]: [...(current[item.id] || []), added] }))
-      setMaterialDraft((current) => ({ ...current, [item.id]: { ...draft, quantity: '1' } }))
-    } catch (err) { setError(getApiError(err)) }
+      setMaterialDraft((current) => ({ ...current, [item.id]: { materialId: '', quantity: '1' } }))
+    } catch (err) { setError(getApiError(err)) } finally { setBusyMaterialKey('') }
+  }
+
+  async function saveMaterialQuantity(item: CatalogPackage, part: CatalogPackageMaterial) {
+    const key = `${item.id}:${part.materialId}`
+    const nextQty = Number(quantityDraft[key] ?? part.quantity)
+    if (!Number.isInteger(nextQty) || nextQty < 1) {
+      setError('A quantidade do material deve ser pelo menos 1.')
+      return
+    }
+    setBusyMaterialKey(key)
+    setError('')
+    try {
+      const updated = await updatePackageMaterial(companyId, item, part.materialId, nextQty)
+      setPackageMaterials((current) => ({
+        ...current,
+        [item.id]: (current[item.id] || []).map((entry) => entry.materialId === part.materialId ? updated : entry),
+      }))
+      setQuantityDraft((current) => {
+        const next = { ...current }
+        delete next[key]
+        return next
+      })
+    } catch (err) { setError(getApiError(err)) } finally { setBusyMaterialKey('') }
+  }
+
+  async function confirmRemoveMaterial() {
+    if (!materialToRemove) return
+    const { pkg, part } = materialToRemove
+    const key = `${pkg.id}:${part.materialId}`
+    setMaterialToRemove(null)
+    setBusyMaterialKey(key)
+    setError('')
+    try {
+      await removePackageMaterial(companyId, pkg, part.materialId)
+      setPackageMaterials((current) => ({
+        ...current,
+        [pkg.id]: (current[pkg.id] || []).filter((entry) => entry.materialId !== part.materialId),
+      }))
+      setQuantityDraft((current) => {
+        const next = { ...current }
+        delete next[key]
+        return next
+      })
+    } catch (err) { setError(getApiError(err)) } finally { setBusyMaterialKey('') }
   }
 
   async function removePackage() {
@@ -126,9 +203,25 @@ export function PackagesPage() {
         <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-bold text-[#20231f]">{event.title}</h3>{event.description && <p className="mt-1 text-sm text-[#6b706b]">{event.description}</p>}<p className="mt-3 text-xs font-semibold text-[#a15c1d]">Estado: {event.status}</p></div><Button type="button" size="sm" variant="danger" aria-label={`Apagar evento ${event.title}`} title="Apagar evento" isLoading={deletingEventId === event.id} onClick={() => setEventToDelete(event)}><Trash2 size={16} /></Button></div>
       </article>)}</div>
     </section>}
-    {loading ? <LoadingState label="A carregar eventos e pacotes..." /> : packages.length ? <section className="grid gap-4 lg:grid-cols-2">{packages.map((item) => <article key={item.id} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm"><div className="flex items-start gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#f8ead5] text-[#a15c1d]"><Layers3 size={21} /></span><div className="min-w-0 flex-1"><h2 className="font-extrabold text-[#20231f]">{item.name}</h2><p className="mt-1 text-xs font-semibold text-[#a15c1d]">{eventNames[item.eventId] || 'Evento'}</p></div><Button type="button" size="sm" variant="danger" aria-label={`Apagar pacote ${item.name}`} title="Apagar pacote" isLoading={deletingPackageId === item.id} onClick={() => setPackageToDelete(item)}><Trash2 size={16} /></Button></div><p className="mt-4 text-lg font-bold text-emerald-900">{formatMoney(item.price)}</p><p className="mt-2 text-xs text-slate-500">Estado: {item.status}</p><div className="mt-4 border-t pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Materiais</p>{(packageMaterials[item.id] || []).length ? <ul className="mb-3 space-y-1 text-sm">{packageMaterials[item.id].map((part) => <li key={part.materialId} className="flex justify-between"><span>{part.materialName}</span><strong>×{part.quantity}</strong></li>)}</ul> : <p className="mb-3 text-xs text-slate-500">Sem materiais associados.</p>}{materials.length ? <form onSubmit={(e) => void savePackageMaterial(e, item)} className="flex gap-2"><select required value={materialDraft[item.id]?.materialId || ''} onChange={(e) => setMaterialDraft((current) => ({ ...current, [item.id]: { materialId: e.target.value, quantity: current[item.id]?.quantity || '1' } }))} className="min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm"><option value="">Selecionar material</option>{materials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}</select><input aria-label="Quantidade" required min="1" type="number" value={materialDraft[item.id]?.quantity || '1'} onChange={(e) => setMaterialDraft((current) => ({ ...current, [item.id]: { materialId: current[item.id]?.materialId || '', quantity: e.target.value } }))} className="w-20 rounded-lg border px-2" /><Button type="submit" size="sm">Adicionar</Button></form> : <p className="text-xs text-slate-500">Crie materiais no inventário para associá-los ao pacote.</p>}</div></article>)}</section> : <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-600">{events.length ? 'Ainda não há pacotes.' : 'Crie um evento para começar a configurar pacotes.'}</p>}
+    {loading ? <LoadingState label="A carregar eventos e pacotes..." /> : packages.length ? <section className="grid gap-4 lg:grid-cols-2">{packages.map((item) => {
+      const associatedMaterials = packageMaterials[item.id] || []
+      const availableMaterials = materials.filter((material) => !associatedMaterials.some((part) => part.materialId === material.id))
+      return <article key={item.id} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm"><div className="flex items-start gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#f8ead5] text-[#a15c1d]"><Layers3 size={21} /></span><div className="min-w-0 flex-1"><h2 className="font-extrabold text-[#20231f]">{item.name}</h2><p className="mt-1 text-xs font-semibold text-[#a15c1d]">{eventNames[item.eventId] || 'Evento'}</p></div><div className="flex items-center gap-1.5"><Button type="button" size="sm" variant="outline" aria-label={`Editar pacote ${item.name}`} title="Editar pacote" onClick={() => openEditPackage(item)}><Pencil size={15} /></Button><Button type="button" size="sm" variant="danger" aria-label={`Apagar pacote ${item.name}`} title="Apagar pacote" isLoading={deletingPackageId === item.id} onClick={() => setPackageToDelete(item)}><Trash2 size={16} /></Button></div></div><p className="mt-4 text-lg font-bold text-emerald-900">{formatMoney(item.price)}</p><p className="mt-2 text-xs text-slate-500">Estado: {item.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}</p><div className="mt-4 border-t pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Materiais</p>{associatedMaterials.length ? <ul className="mb-3 space-y-2 text-sm">{associatedMaterials.map((part) => {
+        const key = `${item.id}:${part.materialId}`
+        const draftValue = quantityDraft[key] ?? String(part.quantity)
+        const dirty = Number(draftValue) !== part.quantity
+        return <li key={part.materialId} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5"><span className="min-w-0 flex-1 truncate font-medium text-slate-700">{part.materialName}</span><div className="flex items-center gap-1.5"><input aria-label={`Quantidade de ${part.materialName}`} min="1" type="number" value={draftValue} onChange={(e) => setQuantityDraft((current) => ({ ...current, [key]: e.target.value }))} className="w-16 rounded border bg-white px-2 py-1 text-right text-sm" />{dirty && <Button type="button" size="sm" aria-label={`Guardar quantidade de ${part.materialName}`} title="Guardar quantidade" isLoading={busyMaterialKey === key} onClick={() => void saveMaterialQuantity(item, part)}><Check size={14} /></Button>}<Button type="button" size="sm" variant="danger" aria-label={`Remover ${part.materialName} do pacote ${item.name}`} title="Remover material" isLoading={busyMaterialKey === key} onClick={() => setMaterialToRemove({ pkg: item, part })}><Trash2 size={14} /></Button></div></li>
+      })}</ul> : <p className="mb-3 text-xs text-slate-500">Sem materiais associados.</p>}{materials.length ? (availableMaterials.length ? <form onSubmit={(e) => void savePackageMaterial(e, item)} className="flex gap-2"><select required value={materialDraft[item.id]?.materialId || ''} onChange={(e) => setMaterialDraft((current) => ({ ...current, [item.id]: { materialId: e.target.value, quantity: current[item.id]?.quantity || '1' } }))} className="min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm"><option value="">Selecionar material</option>{availableMaterials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}</select><input aria-label="Quantidade" required min="1" type="number" value={materialDraft[item.id]?.quantity || '1'} onChange={(e) => setMaterialDraft((current) => ({ ...current, [item.id]: { materialId: current[item.id]?.materialId || '', quantity: e.target.value } }))} className="w-20 rounded-lg border px-2" /><Button type="submit" size="sm" isLoading={busyMaterialKey === `add:${item.id}`}>Adicionar</Button></form> : <p className="text-xs text-slate-500">Todos os materiais do inventário já estão associados a este pacote.</p>) : <p className="text-xs text-slate-500">Crie materiais no inventário para associá-los ao pacote.</p>}</div></article>
+    })}</section> : <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-slate-600">{events.length ? 'Ainda não há pacotes.' : 'Crie um evento para começar a configurar pacotes.'}</p>}
     {eventModal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={saveEvent} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">Novo evento</h2><label className="block text-sm">Nome do evento<input required value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Descrição<textarea value={eventDescription} onChange={(e) => setEventDescription(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEventModal(false)}>Cancelar</Button><Button type="submit" isLoading={busy}>Criar evento</Button></div></form></div>}
     {packageModal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={savePackage} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">Novo pacote</h2><label className="block text-sm">Evento<select required value={eventId} onChange={(e) => setEventId(e.target.value)} className="mt-1 w-full rounded border p-2">{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select></label><label className="block text-sm">Nome<input required value={packageName} onChange={(e) => setPackageName(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Preço (AOA)<input required min="0" type="number" value={packagePrice} onChange={(e) => setPackagePrice(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setPackageModal(false)}>Cancelar</Button><Button type="submit" isLoading={busy}>Criar pacote</Button></div></form></div>}
+    {editingPackage && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={(e) => void saveEditedPackage(e)} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl"><h2 className="text-xl font-bold">Editar pacote</h2><label className="block text-sm">Nome<input required value={editPackageName} onChange={(e) => setEditPackageName(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Preço (AOA)<input required min="0" step="0.01" type="number" value={editPackagePrice} onChange={(e) => setEditPackagePrice(e.target.value)} className="mt-1 w-full rounded border p-2" /></label><label className="block text-sm">Estado<select value={editPackageStatus} onChange={(e) => setEditPackageStatus(e.target.value as 'ACTIVE' | 'INACTIVE')} className="mt-1 w-full rounded border p-2"><option value="ACTIVE">Ativo</option><option value="INACTIVE">Inativo</option></select></label><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditingPackage(null)}>Cancelar</Button><Button type="submit" isLoading={busy}>Guardar alterações</Button></div></form></div>}
+    <ConfirmDialog
+      open={materialToRemove !== null}
+      message={materialToRemove ? `Remover "${materialToRemove.part.materialName}" do pacote "${materialToRemove.pkg.name}"? Pacotes com reservas associadas não podem ter materiais removidos.` : ''}
+      onConfirm={() => void confirmRemoveMaterial()}
+      onCancel={() => setMaterialToRemove(null)}
+    />
     <ConfirmDialog
       open={packageToDelete !== null}
       message={packageToDelete ? `Apagar o pacote "${packageToDelete.name}"? Pacotes com reservas associadas não podem ser apagados. Esta ação não pode ser desfeita.` : ''}
