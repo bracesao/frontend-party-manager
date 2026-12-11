@@ -1,25 +1,45 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Settings, Building, Bell, Shield, Save, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
+import { getApiError, getCompany, logout, updateCompany } from '@/lib/api'
 
 export function SettingsPage() {
-  const [companyName, setCompanyName] = useState('Party Manager Lda (Tchilika)')
-  const [taxId, setTaxId] = useState('5000000000')
-  const [phone, setPhone] = useState('+244 923 000 000')
-  const [email, setEmail] = useState('contacto@party-manager.ao')
-  const [address, setAddress] = useState('Luanda, Angola')
+  const companyId = (JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as { companyId: string }).companyId
+  const [companyName, setCompanyName] = useState('')
+  const [taxId, setTaxId] = useState('')
+  const [phone, setPhone] = useState('')
+  const [expressPhone, setExpressPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [address, setAddress] = useState('')
+  const [ibans, setIbans] = useState('')
+  const [deliveryFee, setDeliveryFee] = useState('0')
   
   const [emailNotifications, setEmailNotifications] = useState(true)
   const [smsNotifications, setSmsNotifications] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  function handleSaveSettings(e: React.FormEvent) {
+  useEffect(() => {
+    setLoading(true)
+    getCompany(companyId).then((company) => {
+      setCompanyName(company.name); setTaxId(company.taxId); setPhone(company.phone)
+      setExpressPhone(company.expressPhone); setEmail(company.email); setAddress(company.address)
+      setIbans(company.ibans.join(', ')); setDeliveryFee(String(company.deliveryFee))
+    }).catch((err: unknown) => setError(getApiError(err))).finally(() => setLoading(false))
+  }, [companyId])
+
+  async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault()
-    setSavedSuccess(true)
-    setTimeout(() => {
-      setSavedSuccess(false)
-    }, 3000)
+    setBusy(true); setError(''); setSavedSuccess(false)
+    try {
+      await updateCompany(companyId, { name: companyName, taxId, phone, expressPhone, email, address, ibans: ibans.split(',').map((value) => value.trim()).filter(Boolean), deliveryFee: Number(deliveryFee) })
+      setSavedSuccess(true)
+      window.setTimeout(() => setSavedSuccess(false), 3000)
+    } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   }
 
   return (
@@ -38,7 +58,9 @@ export function SettingsPage() {
         ) : undefined}
       />
 
-      <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
+      {loading && <LoadingState label="A carregar definições da empresa..." />}
+      <form onSubmit={handleSaveSettings} className={`${loading ? 'hidden' : ''} max-w-4xl space-y-6`}>
+        {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
         
         {/* Secção 1: Dados da Empresa */}
         <div className="bg-white p-6 sm:p-8 rounded-2xl border border-emerald-900/10 shadow-xs space-y-6">
@@ -50,6 +72,7 @@ export function SettingsPage() {
               <h2 className="text-lg font-bold text-emerald-950">Informações Comerciais</h2>
               <p className="text-xs text-slate-500">Dados utilizados em faturas, orçamentos e relatórios.</p>
             </div>
+
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -112,6 +135,19 @@ export function SettingsPage() {
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-800/30 focus:border-emerald-800"
               />
             </div>
+
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Telefone Express</label>
+              <input type="text" value={expressPhone} onChange={(e) => setExpressPhone(e.target.value)} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
+            </div>
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">IBANs (separados por vírgula)</label>
+              <input type="text" value={ibans} onChange={(e) => setIbans(e.target.value)} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
+            </div>
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">Taxa de entrega (AOA)</label>
+              <input type="number" min="0" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800" />
+            </div>
           </div>
         </div>
 
@@ -126,6 +162,7 @@ export function SettingsPage() {
               <p className="text-xs text-slate-500">Escolha como prefere receber avisos sobre reservas e stock.</p>
             </div>
           </div>
+          <p className="text-xs text-amber-800">As preferências de notificação ainda não são suportadas pela API e não serão guardadas.</p>
 
           <div className="space-y-4 text-sm">
             <label className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-100/55 transition-colors">
@@ -135,6 +172,7 @@ export function SettingsPage() {
               </div>
               <input
                 type="checkbox"
+                disabled
                 checked={emailNotifications}
                 onChange={(e) => setEmailNotifications(e.target.checked)}
                 className="w-5 h-5 accent-emerald-900 cursor-pointer"
@@ -148,6 +186,7 @@ export function SettingsPage() {
               </div>
               <input
                 type="checkbox"
+                disabled
                 checked={smsNotifications}
                 onChange={(e) => setSmsNotifications(e.target.checked)}
                 className="w-5 h-5 accent-emerald-900 cursor-pointer"
@@ -177,8 +216,10 @@ export function SettingsPage() {
               type="button"
               variant="outline"
               onClick={() => {
-                sessionStorage.removeItem('party-manager-authenticated')
-                window.location.href = '/login'
+                void logout().catch(() => undefined).finally(() => {
+                  sessionStorage.removeItem('party-manager-user')
+                  window.location.href = '/login'
+                })
               }}
               className="border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
             >
@@ -191,6 +232,7 @@ export function SettingsPage() {
         <div className="flex justify-end pt-2">
           <Button
             type="submit"
+            isLoading={busy}
             className="bg-emerald-900 hover:bg-emerald-950 text-white font-medium flex items-center gap-2 px-6 py-2.5 cursor-pointer shadow-xs"
           >
             <Save size={18} />

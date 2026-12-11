@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: braces-frontend
+    runtime: static
+    plan: free
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL
+        sync: false
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

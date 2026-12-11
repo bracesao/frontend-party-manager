@@ -1,5 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { LoadingState } from '@/components/ui/LoadingState'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegistroColaboradorPage } from '@/pages/RegistroColaboradorPage'
 import { RegistroEmpresaPage } from '@/pages/RegistroEmpresaPage'
@@ -12,16 +14,37 @@ import { PaymentsPage } from '@/pages/PaymentsPage'
 import { TasksPage } from '@/pages/TasksPage'
 import { TeamPage } from '@/pages/TeamPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { ReportsPage } from '@/pages/ReportsPage'
+import { resumeSession, type UserRole } from '@/lib/api'
 
 function ProtectedRoutes() {
-  const isAuthenticated =
-    sessionStorage.getItem('party-manager-authenticated') === 'true'
+  const [status, setStatus] = useState<'checking' | 'authenticated' | 'guest'>('checking')
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
+  useEffect(() => {
+    resumeSession()
+      .then((user) => {
+        sessionStorage.setItem('party-manager-user', JSON.stringify(user))
+        setStatus('authenticated')
+      })
+      .catch(() => {
+        sessionStorage.removeItem('party-manager-user')
+        setStatus('guest')
+      })
+  }, [])
+
+  if (status === 'checking') return <main className="mx-auto max-w-7xl p-6"><LoadingState label="A verificar sessão..." /></main>
+  if (status === 'guest') return <Navigate to="/login" replace />
+
+  return <Outlet />
+}
+
+function CompanyOwnerRoutes() {
+  const user = JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as {
+    role?: UserRole
   }
 
-  return <AppLayout />
+  if (user.role !== 'COMPANY_OWNER') return <Navigate to="/dashboard" replace />
+  return <Outlet />
 }
 
 export default function App() {
@@ -32,13 +55,10 @@ export default function App() {
         path="/registro-empresa"
         element={<RegistroEmpresaPage />}
       />
-      <Route
-        path="/registro-colaborador"
-        element={<RegistroColaboradorPage />}
-      />
-      
       {/* Rotas Protegidas pelo Layout Principal */}
       <Route element={<ProtectedRoutes />}>
+        <Route path="/registro-colaborador" element={<RegistroColaboradorPage />} />
+        <Route element={<AppLayout />}>
         <Route
           path="/dashboard"
           element={<DashboardPage />}
@@ -53,10 +73,14 @@ export default function App() {
         />
         <Route path="/clientes" element={<CustomersPage />} />
         <Route path="/pacotes" element={<PackagesPage />} />
-        <Route path="/pagamentos" element={<PaymentsPage />} />
         <Route path="/tarefas" element={<TasksPage />} />
-        <Route path="/equipa" element={<TeamPage />} />
-        <Route path="/definicoes" element={<SettingsPage />} />
+        <Route element={<CompanyOwnerRoutes />}>
+          <Route path="/pagamentos" element={<PaymentsPage />} />
+          <Route path="/financeiro" element={<ReportsPage />} />
+          <Route path="/equipa" element={<TeamPage />} />
+          <Route path="/definicoes" element={<SettingsPage />} />
+        </Route>
+        </Route>
       </Route>
 
       {/* Rota Fallback para URLs inválidas */}

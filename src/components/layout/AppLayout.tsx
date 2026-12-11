@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
+  BarChart3,
   ClipboardList,
   ContactRound,
   LayoutDashboard,
@@ -12,10 +13,24 @@ import {
   Settings,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { logout, type UserRole } from '@/lib/api'
 
-const navigationGroups = [
+type NavigationLink = {
+  label: string
+  to: string
+  icon: LucideIcon
+  ownerOnly?: boolean
+}
+
+type NavigationGroup = {
+  label: string
+  links: NavigationLink[]
+}
+
+const navigationGroups: NavigationGroup[] = [
   {
     label: 'Visão geral',
     links: [{ label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard }],
@@ -33,12 +48,18 @@ const navigationGroups = [
     links: [
       { label: 'Clientes', to: '/clientes', icon: ContactRound },
       { label: 'Pacotes', to: '/pacotes', icon: Shapes },
-      { label: 'Pagamentos', to: '/pagamentos', icon: ReceiptText },
+    ],
+  },
+  {
+    label: 'Financeiro',
+    links: [
+      { label: 'Caixa e despesas', to: '/financeiro', icon: BarChart3, ownerOnly: true },
+      { label: 'Pagamentos', to: '/pagamentos', icon: ReceiptText, ownerOnly: true },
     ],
   },
   {
     label: 'Equipa',
-    links: [{ label: 'Colaboradores', to: '/equipa', icon: Users }],
+    links: [{ label: 'Colaboradores', to: '/equipa', icon: Users, ownerOnly: true }],
   },
 ]
 
@@ -46,13 +67,37 @@ export function AppLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const sessionUser = JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as {
+    name?: string
+    role?: UserRole
+  }
+  const isCompanyOwner = sessionUser.role === 'COMPANY_OWNER'
+  const userInitials = sessionUser.name
+    ?.trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase() || 'PM'
+  const visibleNavigationGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((link) => !link.ownerOnly || isCompanyOwner),
+    }))
+    .filter((group) => group.links.length > 0)
   const currentPage = navigationGroups
     .flatMap((group) => group.links)
     .find((link) => link.to === pathname)?.label ?? 'Party Manager'
 
-  function handleLogout() {
-    sessionStorage.removeItem('party-manager-authenticated')
-    navigate('/login', { replace: true })
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // Local navigation still clears the UI if the API session has expired.
+    } finally {
+      sessionStorage.removeItem('party-manager-user')
+      navigate('/login', { replace: true })
+    }
   }
 
   return (
@@ -86,7 +131,7 @@ export function AppLayout() {
         </div>
 
         <nav className="mt-7 flex-1 space-y-6 overflow-y-auto" aria-label="Navegação principal">
-          {navigationGroups.map((group) => (
+          {visibleNavigationGroups.map((group) => (
             <div key={group.label}>
               <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">
                 {group.label}
@@ -120,20 +165,22 @@ export function AppLayout() {
         </nav>
 
         <div className="border-t border-white/10 pt-4">
-          <NavLink
-            to="/definicoes"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className={({ isActive }) =>
-              `mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${
-                isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/65 hover:bg-white/10 hover:text-white'
-              }`
-            }
-          >
-            <Settings size={17} />
-            Definições
-          </NavLink>
+          {isCompanyOwner && (
+            <NavLink
+              to="/definicoes"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/65 hover:bg-white/10 hover:text-white'
+                }`
+              }
+            >
+              <Settings size={17} />
+              Definições
+            </NavLink>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -173,11 +220,11 @@ export function AppLayout() {
 
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-bold">Olá, equipa</p>
-              <p className="text-xs text-[#6b706b]">Gestor de eventos · Luanda</p>
+              <p className="text-sm font-bold">Olá, {sessionUser.name || 'equipa'}</p>
+              <p className="text-xs text-[#6b706b]">{isCompanyOwner ? 'Dono da empresa' : 'Colaborador'}</p>
             </div>
             <button type="button" className="grid size-10 place-items-center rounded-full bg-[#30483e] text-sm font-bold text-white ring-4 ring-[#30483e]/10 transition hover:ring-[#30483e]/20" aria-label="Abrir perfil">
-              GE
+              {userInitials}
             </button>
           </div>
         </header>

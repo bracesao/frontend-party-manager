@@ -1,377 +1,233 @@
-import { useCallback, useState } from 'react'
-import {
-  CheckCircle2,
-  CircleDollarSign,
-  FileCheck2,
-  FileText,
-  Plus,
-  Receipt,
-  Upload,
-  X,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CircleDollarSign, FileText, Plus, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { ModernPageHeader } from '@/components/ui/ModernPageHeader'
-import type { LucideIcon } from 'lucide-react'
-import { useDismissibleModal } from '@/hooks/useDismissibleModal'
+import { LoadingState } from '@/components/ui/LoadingState'
+import {
+  addPayment,
+  getApiError,
+  issueReceipt,
+  listCustomers,
+  listPayments,
+  listReceipts,
+  listReservations,
+  validatePayment,
+  type Customer,
+  type PaymentRecord,
+  type ReceiptRecord,
+  type ReservationRecord,
+} from '@/lib/api'
+import { openReceiptPdf } from '@/lib/receiptPdf'
 
-type PaymentMethod = 'TRANSFER' | 'MULTICAIXA'
-type PaymentStatus = 'PENDING' | 'VALIDATED'
-
-interface Payment {
-  id: string
-  reservationCode: string
-  customerName: string
-  amount: number
-  method: PaymentMethod
-  proofName: string
-  status: PaymentStatus
-  submittedAt: string
-  validatedBy?: string
-  validatedAt?: string
-}
-
-interface ReceiptSnapshot {
-  receiptNumber: string
-  issuedAt: string
-  amount: number
-  paymentId: string
-  company: {
-    name: string
-    taxNumber: string
-    address: string
-  }
-  customer: {
-    name: string
-    contact: string
-  }
-}
-
-const COMPANY_SNAPSHOT = {
-  name: 'Party Manager, Lda.',
-  taxNumber: 'NIF 5412345678',
-  address: 'Rua Amílcar Cabral, Luanda',
-}
-
-const INITIAL_PAYMENTS: Payment[] = [
-  {
-    id: 'payment-1',
-    reservationCode: 'RES-2026-001',
-    customerName: 'António Silva',
-    amount: 450000,
-    method: 'TRANSFER',
-    proofName: 'comprovativo-res-001.pdf',
-    status: 'VALIDATED',
-    submittedAt: '2026-10-15',
-    validatedBy: 'Gestor de eventos',
-    validatedAt: '2026-10-16',
-  },
-  {
-    id: 'payment-2',
-    reservationCode: 'RES-2026-002',
-    customerName: 'Empresa Kwanza Tech',
-    amount: 280000,
-    method: 'MULTICAIXA',
-    proofName: 'pagamento-kwanza-tech.jpg',
-    status: 'PENDING',
-    submittedAt: '2026-10-18',
-  },
-]
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('pt-AO', {
-    style: 'currency',
-    currency: 'AOA',
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
-
-function formatDate(date: string) {
-  const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year}`
-}
-
-function getTodayISO() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function paymentMethodLabel(method: PaymentMethod) {
-  return method === 'TRANSFER' ? 'Transferência bancária' : 'Multicaixa Express'
-}
+type SessionUser = { companyId: string; userId: string }
+const money = (amount: number) => new Intl.NumberFormat('pt-AO', {
+  style: 'currency', currency: 'AOA', maximumFractionDigits: 0,
+}).format(amount)
 
 export function PaymentsPage() {
-  const [payments, setPayments] = useState<Payment[]>(INITIAL_PAYMENTS)
-  const [receipts, setReceipts] = useState<ReceiptSnapshot[]>([])
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedReceipt, setSelectedReceipt] = useState<ReceiptSnapshot | null>(null)
-  const [reservationCode, setReservationCode] = useState('')
-  const [customerName, setCustomerName] = useState('')
+  const user = JSON.parse(sessionStorage.getItem('party-manager-user') || '{}') as SessionUser
+  const [reservations, setReservations] = useState<ReservationRecord[]>([])
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [payments, setPayments] = useState<PaymentRecord[]>([])
+  const [receipts, setReceipts] = useState<ReceiptRecord[]>([])
+  const [modal, setModal] = useState(false)
+  const [reservationId, setReservationId] = useState('')
   const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState<PaymentMethod>('TRANSFER')
-  const [proofName, setProofName] = useState('')
-  const closePaymentModal = useCallback(() => setIsModalOpen(false), [])
-  const closeReceiptModal = useCallback(() => setSelectedReceipt(null), [])
+  const [method, setMethod] = useState<PaymentRecord['method']>('IBAN')
+  const [proofReference, setProofReference] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [busyReceiptId, setBusyReceiptId] = useState('')
+  const [busyDecisionId, setBusyDecisionId] = useState('')
+  const [error, setError] = useState('')
 
-  useDismissibleModal(isModalOpen, closePaymentModal)
-  useDismissibleModal(selectedReceipt !== null, closeReceiptModal)
-
-  function resetForm() {
-    setReservationCode('')
-    setCustomerName('')
-    setAmount('')
-    setMethod('TRANSFER')
-    setProofName('')
+  async function reload() {
+    setLoading(true)
+    try {
+      const [reservationData, customerData, receiptData] = await Promise.all([
+        listReservations(user.companyId),
+        listCustomers(user.companyId),
+        listReceipts(),
+      ])
+      const paymentData = await listPayments(user.companyId, reservationData)
+      setReservations(reservationData)
+      setCustomers(customerData)
+      setReceipts(receiptData)
+      setPayments(paymentData)
+      if (!reservationId && reservationData[0]) setReservationId(reservationData[0].id)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  function handleCreatePayment(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    void reload().catch((err: unknown) => setError(getApiError(err)))
+  }, [user.companyId])
+
+  const reservationById = Object.fromEntries(reservations.map((reservation) => [reservation.id, reservation]))
+  const customerById = Object.fromEntries(customers.map((customer) => [customer.id, customer.name]))
+  const receiptByPaymentId = Object.fromEntries(receipts.map((receipt) => [receipt.paymentId, receipt]))
+
+  async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!reservationCode.trim() || !customerName.trim() || !amount || !proofName) return
-
-    setPayments((current) => [
-      {
-        id: crypto.randomUUID(),
-        reservationCode: reservationCode.trim().toUpperCase(),
-        customerName: customerName.trim(),
-        amount: Number(amount),
+    const reservation = reservationById[reservationId]
+    if (!reservation) return
+    setBusy(true)
+    setError('')
+    try {
+      const payment = await addPayment(user.companyId, reservation, {
         method,
-        proofName,
-        status: 'PENDING',
-        submittedAt: getTodayISO(),
-      },
-      ...current,
-    ])
-    resetForm()
-    setIsModalOpen(false)
+        amount: Number(amount),
+        proofReference: proofReference || null,
+      })
+      setPayments((current) => [payment, ...current])
+      setModal(false)
+      setAmount('')
+      setProofReference('')
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
-  function validatePayment(paymentId: string) {
-    const today = getTodayISO()
-    setPayments((current) =>
-      current.map((payment) =>
-        payment.id === paymentId
-          ? {
-              ...payment,
-              status: 'VALIDATED',
-              validatedBy: 'Gestor de eventos',
-              validatedAt: today,
-            }
-          : payment,
-      ),
-    )
+  async function decide(payment: PaymentRecord, action: 'confirm' | 'reject') {
+    const reservation = reservationById[payment.reservationId]
+    if (!reservation) return
+    setBusyDecisionId(payment.id)
+    setError('')
+    try {
+      const updated = await validatePayment(user.companyId, reservation, payment, user.userId, action)
+      setPayments((current) => current.map((item) => item.id === updated.id ? updated : item))
+    } catch (err) {
+      setError(getApiError(err))
+    } finally {
+      setBusyDecisionId('')
+    }
   }
 
-  function issueReceipt(payment: Payment) {
-    const existingReceipt = receipts.find((receipt) => receipt.paymentId === payment.id)
-    if (existingReceipt) {
-      setSelectedReceipt(existingReceipt)
+  async function issueAndPrintReceipt(payment: PaymentRecord) {
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) {
+      setError('Permita pop-ups para abrir o comprovativo em PDF.')
       return
     }
 
-    const receipt: ReceiptSnapshot = {
-      receiptNumber: `REC-${getTodayISO().slice(0, 4)}-${String(receipts.length + 1).padStart(4, '0')}`,
-      issuedAt: getTodayISO(),
-      amount: payment.amount,
-      paymentId: payment.id,
-      company: { ...COMPANY_SNAPSHOT },
-      customer: {
-        name: payment.customerName,
-        contact: `Reserva ${payment.reservationCode}`,
-      },
+    setBusyReceiptId(payment.id)
+    setError('')
+    try {
+      const receipt = await issueReceipt(payment.id)
+      setReceipts((current) => [...current.filter((item) => item.paymentId !== payment.id), receipt])
+      openReceiptPdf(receipt, printWindow)
+    } catch (err) {
+      printWindow.close()
+      setError(getApiError(err))
+    } finally {
+      setBusyReceiptId('')
     }
-    setReceipts((current) => [receipt, ...current])
-    setSelectedReceipt(receipt)
   }
 
-  return (
-    <div className="modern-page space-y-8">
-      <ModernPageHeader
-        eyebrow="Controlo financeiro"
-        title="Pagamentos claros, decisões rápidas."
-        description="Valide comprovativos e feche o ciclo financeiro das reservas com confiança."
-        icon={CircleDollarSign}
-        action={(
-          <Button onClick={() => setIsModalOpen(true)}>
-            <Plus size={18} />
-            Registar pagamento
-          </Button>
-        )}
-      />
+  function printExistingReceipt(receipt: ReceiptRecord) {
+    if (!openReceiptPdf(receipt)) setError('Permita pop-ups para abrir o comprovativo em PDF.')
+  }
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="Resumo financeiro">
-        {[
-          { label: 'Total de pagamentos', value: payments.length, icon: CircleDollarSign },
-          {
-            label: 'Aguardam validação',
-            value: payments.filter(({ status }) => status === 'PENDING').length,
-            icon: FileCheck2,
-          },
-          { label: 'Recibos emitidos', value: receipts.length, icon: Receipt },
-        ].map(({ label, value, icon: Icon }: { label: string; value: number; icon: LucideIcon }) => (
-          <article key={label as string} className="rounded-xl border border-black/5 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-[#6b706b]">{label}</p>
-              <span className="grid size-10 place-items-center rounded-lg bg-[#e5f0e9] text-[#23734b]">
-                <Icon size={19} />
-              </span>
-            </div>
-            <p className="mt-3 text-3xl font-extrabold text-[#20231f]">{value}</p>
-          </article>
-        ))}
-      </section>
+  return <div className="mx-auto max-w-7xl space-y-8">
+    <header className="flex flex-col gap-4 border-b border-emerald-900/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p className="mb-2 font-mono text-xs uppercase tracking-[0.12em] text-[#30483e]">Controlo financeiro</p>
+        <h1 className="text-3xl font-extrabold text-[#20231f]">Pagamentos e recibos</h1>
+        <p className="mt-2 text-sm text-[#6b706b]">Pagamentos e recibos guardados no backend.</p>
+      </div>
+      <Button onClick={() => setModal(true)} disabled={!reservations.length} className="inline-flex items-center gap-2 bg-emerald-900 text-white">
+        <Plus size={17} />Registar pagamento
+      </Button>
+    </header>
 
-      <section className="overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm">
-        <div className="border-b border-black/5 px-5 py-5">
-          <h2 className="text-lg font-extrabold text-[#20231f]">Registos de pagamento</h2>
-          <p className="mt-1 text-sm text-[#6b706b]">
-            Só os pagamentos validados pelo manager podem originar um recibo.
-          </p>
-        </div>
-        <div className="divide-y divide-black/5">
-          {payments.map((payment) => (
-            <article key={payment.id} className="grid gap-4 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#f2f0e9] text-[#30483e]">
-                  <CircleDollarSign size={19} />
-                </span>
-                <div>
-                  <p className="font-bold text-[#20231f]">{payment.customerName}</p>
-                  <p className="mt-1 text-xs text-[#6b706b]">
-                    {payment.reservationCode} · {paymentMethodLabel(payment.method)} · {formatDate(payment.submittedAt)}
-                  </p>
-                  <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#6b706b]">
-                    <FileText size={13} /> {payment.proofName}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-                <p className="text-lg font-extrabold text-[#20231f]">{formatCurrency(payment.amount)}</p>
-                {payment.status === 'PENDING' ? (
-                  <Button
-                    onClick={() => validatePayment(payment.id)}
-                    size="sm"
-                    className="inline-flex items-center gap-2 bg-emerald-900 text-white hover:bg-emerald-950"
-                  >
-                    <CheckCircle2 size={15} />
-                    Validar
-                  </Button>
-                ) : (
-                  <>
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-100 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
-                      <CheckCircle2 size={13} />
-                      Validado
-                    </span>
-                    <Button
-                      onClick={() => issueReceipt(payment)}
-                      size="sm"
-                      className="inline-flex items-center gap-2 bg-[#30483e] text-white hover:bg-[#1d2d27]"
-                    >
-                      <Receipt size={15} />
-                      Emitir recibo
-                    </Button>
-                  </>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+    {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
-          if (event.target === event.currentTarget) closePaymentModal()
-        }}>
-          <form onSubmit={handleCreatePayment} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-start justify-between">
-              <div>
-                <h2 className="text-xl font-extrabold text-[#20231f]">Registar pagamento</h2>
-                <p className="mt-1 text-sm text-[#6b706b]">Anexe o comprovativo para validação.</p>
-              </div>
-              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Fechar">
-                <X size={20} className="text-[#6b706b]" />
-              </button>
-            </div>
-            <div className="space-y-4">
-              <label className="block text-sm font-semibold text-[#30483e]">
-                Código da reserva
-                <input required value={reservationCode} onChange={(event) => setReservationCode(event.target.value)} placeholder="RES-2026-003" className="mt-1 w-full rounded-lg border border-black/10 px-3 py-2.5 font-normal outline-none focus:border-emerald-800" />
-              </label>
-              <label className="block text-sm font-semibold text-[#30483e]">
-                Cliente
-                <input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} className="mt-1 w-full rounded-lg border border-black/10 px-3 py-2.5 font-normal outline-none focus:border-emerald-800" />
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-semibold text-[#30483e]">
-                  Valor (AOA)
-                  <input required min="1" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded-lg border border-black/10 px-3 py-2.5 font-normal outline-none focus:border-emerald-800" />
-                </label>
-                <label className="block text-sm font-semibold text-[#30483e]">
-                  Método
-                  <select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)} className="mt-1 w-full rounded-lg border border-black/10 px-3 py-2.5 font-normal outline-none focus:border-emerald-800">
-                    <option value="TRANSFER">Transferência bancária</option>
-                    <option value="MULTICAIXA">Multicaixa Express</option>
-                  </select>
-                </label>
-              </div>
-              <label className="block text-sm font-semibold text-[#30483e]">
-                Comprovativo
-                <span className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-black/15 px-3 py-3 text-sm font-normal text-[#6b706b]">
-                  <Upload size={17} />
-                  {proofName || 'Selecionar ficheiro'}
-                  <input
-                    required
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    className="sr-only"
-                    onChange={(event) => setProofName(event.target.files?.[0]?.name ?? '')}
-                  />
-                </span>
-              </label>
-            </div>
-            <Button type="submit" className="mt-6 w-full bg-emerald-900 text-white hover:bg-emerald-950">
-              Guardar para validação
-            </Button>
-          </form>
-        </div>
-      )}
+    {loading ? <LoadingState label="A carregar pagamentos e recibos..." /> : <>
+    <section className="grid gap-4 sm:grid-cols-3">
+      {[
+        { label: 'Pagamentos', value: payments.length },
+        { label: 'Pendentes', value: payments.filter((item) => item.status === 'PENDING').length },
+        { label: 'Recibos', value: receipts.length },
+      ].map((item) => <article key={item.label} className="rounded-xl border border-black/5 bg-white p-5">
+        <p className="text-sm text-slate-500">{item.label}</p>
+        <p className="mt-2 text-3xl font-extrabold">{item.value}</p>
+      </article>)}
+    </section>
 
-      {selectedReceipt && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(event) => {
-          if (event.target === event.currentTarget) closeReceiptModal()
-        }}>
-          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-start justify-between">
-              <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#30483e]">Recibo emitido</p>
-                <h2 className="mt-1 text-xl font-extrabold text-[#20231f]">{selectedReceipt.receiptNumber}</h2>
-              </div>
-              <button type="button" onClick={() => setSelectedReceipt(null)} aria-label="Fechar recibo">
-                <X size={20} className="text-[#6b706b]" />
-              </button>
+    <section className="overflow-hidden rounded-xl border border-black/5 bg-white">
+      <header className="border-b px-5 py-4"><h2 className="font-bold">Pagamentos</h2></header>
+      {payments.length ? <div className="divide-y">{payments.map((payment) => {
+        const reservation = reservationById[payment.reservationId]
+        const receipt = receiptByPaymentId[payment.id]
+        return <article key={payment.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <CircleDollarSign className="mt-1 text-emerald-800" size={20} />
+            <div>
+              <p className="font-bold">{reservation ? customerById[reservation.customerId] || 'Cliente' : 'Reserva'} · {money(payment.amount)}</p>
+              <p className="mt-1 text-xs text-slate-500">{payment.method} · {payment.proofReference || 'Sem referência'} · {new Intl.DateTimeFormat('pt-AO', { dateStyle: 'medium' }).format(new Date(payment.createdAt))}</p>
+              {receipt && <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-800"><Receipt size={13} />Recibo {receipt.receiptNumber} emitido</p>}
             </div>
-            <div className="space-y-4 rounded-lg border border-black/5 bg-[#fbfaf7] p-4 text-sm">
-              <div>
-                <p className="font-bold text-[#20231f]">{selectedReceipt.company.name}</p>
-                <p className="text-xs text-[#6b706b]">{selectedReceipt.company.taxNumber} · {selectedReceipt.company.address}</p>
-              </div>
-              <div className="border-t border-black/5 pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#858a84]">Cliente</p>
-                <p className="mt-1 font-bold text-[#20231f]">{selectedReceipt.customer.name}</p>
-                <p className="text-xs text-[#6b706b]">{selectedReceipt.customer.contact}</p>
-              </div>
-              <div className="flex justify-between border-t border-black/5 pt-3">
-                <span className="text-[#6b706b]">Valor pago</span>
-                <span className="font-extrabold text-[#20231f]">{formatCurrency(selectedReceipt.amount)}</span>
-              </div>
-              <p className="text-xs text-[#6b706b]">Emitido em {formatDate(selectedReceipt.issuedAt)}</p>
-            </div>
-            <p className="mt-4 text-xs text-[#858a84]">
-              Os dados apresentados são snapshots históricos guardados no momento da emissão.
-            </p>
-            <Button type="button" onClick={() => window.print()} className="mt-5 w-full bg-[#30483e] text-white hover:bg-[#1d2d27]">
-              Imprimir recibo
-            </Button>
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold">{payment.status === 'CONFIRMED' ? 'Confirmado' : payment.status === 'REJECTED' ? 'Rejeitado' : 'Pendente'}</span>
+            {payment.status === 'PENDING' && <>
+              <Button size="sm" onClick={() => void decide(payment, 'confirm')} isLoading={busyDecisionId === payment.id}>Confirmar</Button>
+              <Button size="sm" variant="danger" onClick={() => void decide(payment, 'reject')} isLoading={busyDecisionId === payment.id}>Rejeitar</Button>
+            </>}
+            {payment.status === 'CONFIRMED' && (receipt
+              ? <Button size="sm" variant="outline" onClick={() => printExistingReceipt(receipt)}>Abrir PDF</Button>
+              : <Button size="sm" onClick={() => void issueAndPrintReceipt(payment)} isLoading={busyReceiptId === payment.id}>Emitir recibo PDF</Button>)}
+          </div>
+        </article>
+      })}</div> : <p className="p-8 text-center text-sm text-slate-600">Ainda não há pagamentos registados.</p>}
+    </section>
+
+    <section className="overflow-hidden rounded-xl border border-black/5 bg-white">
+      <header className="border-b px-5 py-4">
+        <h2 className="inline-flex items-center gap-2 font-bold"><FileText size={17} />Recibos emitidos</h2>
+        <p className="mt-1 text-xs text-slate-500">Abra o comprovativo e escolha Guardar como PDF para o partilhar.</p>
+      </header>
+      {receipts.length ? <div className="divide-y">{receipts.map((receipt) => <article key={receipt.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+        <div>
+          <p className="font-bold">Recibo {receipt.receiptNumber}</p>
+          <p className="text-xs text-slate-500">{receipt.customerNameSnapshot} · {new Intl.DateTimeFormat('pt-AO', { dateStyle: 'medium' }).format(new Date(receipt.issuedAt))}</p>
         </div>
-      )}
-    </div>
-  )
+        <div className="flex items-center gap-3">
+          <p className="font-semibold">{money(receipt.amount)}</p>
+          <Button size="sm" variant="outline" onClick={() => printExistingReceipt(receipt)}>Abrir PDF</Button>
+        </div>
+      </article>)}</div> : <p className="p-6 text-sm text-slate-600">Ainda não há recibos emitidos.</p>}
+    </section>
+    </>}
+
+    {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+      <form onSubmit={create} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl">
+        <h2 className="text-xl font-bold">Registar pagamento</h2>
+        <label className="block text-sm">Reserva
+          <select required value={reservationId} onChange={(event) => setReservationId(event.target.value)} className="mt-1 w-full rounded border p-2">
+            {reservations.map((item) => <option key={item.id} value={item.id}>{customerById[item.customerId] || 'Cliente'} · {money(item.totalAmount)}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm">Valor (AOA)
+          <input required min="1" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded border p-2" />
+        </label>
+        <label className="block text-sm">Método
+          <select value={method} onChange={(event) => setMethod(event.target.value as PaymentRecord['method'])} className="mt-1 w-full rounded border p-2">
+            <option value="IBAN">Transferência bancária</option>
+            <option value="MULTICAIXA_EXPRESS">Multicaixa Express</option>
+          </select>
+        </label>
+        <label className="block text-sm">Referência do comprovativo
+          <input value={proofReference} onChange={(event) => setProofReference(event.target.value)} className="mt-1 w-full rounded border p-2" />
+        </label>
+        <p className="text-xs text-slate-500">O backend guarda apenas a referência; não recebe ficheiros de comprovativo.</p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => setModal(false)}>Cancelar</Button>
+          <Button type="submit" isLoading={busy}>Guardar pagamento</Button>
+        </div>
+      </form>
+    </div>}
+  </div>
 }
