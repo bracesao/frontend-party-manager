@@ -50,6 +50,7 @@ export function getApiError(error: unknown) {
   if (axios.isAxiosError<ApiErrorBody>(error)) {
     const status = error.response?.status
     if (status === 401) return 'Email ou password incorretos.'
+    if (status === 403) return 'A sua conta não tem acesso a esta funcionalidade. Se precisar, fale com o dono da empresa.'
     return error.response?.data?.message || error.response?.data?.detail || 'Não foi possível concluir o pedido. Tente novamente.'
   }
   return 'Não foi possível ligar ao servidor. Verifique a sua ligação e tente novamente.'

@@ -15,6 +15,7 @@ import { TasksPage } from '@/pages/TasksPage'
 import { TeamPage } from '@/pages/TeamPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ReportsPage } from '@/pages/ReportsPage'
+import { AccessDeniedPage } from '@/pages/AccessDeniedPage'
 import { resumeSession, type UserRole } from '@/lib/api'
 
 function ProtectedRoutes() {
@@ -43,7 +44,7 @@ function CompanyOwnerRoutes() {
     role?: UserRole
   }
 
-  if (user.role !== 'COMPANY_OWNER') return <Navigate to="/dashboard" replace />
+  if (user.role !== 'COMPANY_OWNER') return <AccessDeniedPage />
   return <Outlet />
 }
 
