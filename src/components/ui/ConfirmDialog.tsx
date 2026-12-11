@@ -4,17 +4,33 @@ import { useDismissibleModal } from '@/hooks/useDismissibleModal'
 
 interface ConfirmDialogProps {
   open: boolean
+  title?: string
   message: string
+  confirmLabel?: string
+  variant?: 'danger' | 'warning' | 'primary'
   onConfirm: () => void
   onCancel: () => void
 }
 
 export function ConfirmDialog({
   open,
+  title = 'Confirmar eliminação',
   message,
+  confirmLabel = 'Eliminar',
+  variant = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const iconTone = {
+    danger: 'bg-rose-100 text-rose-700',
+    warning: 'bg-amber-100 text-amber-700',
+    primary: 'bg-emerald-100 text-emerald-800',
+  }[variant]
+  const buttonTone = {
+    danger: 'bg-rose-700 hover:bg-rose-800',
+    warning: 'bg-amber-700 hover:bg-amber-800',
+    primary: 'bg-[#30483E] hover:bg-[#1d2d27]',
+  }[variant]
   const close = useCallback(() => {
     if (open) onCancel()
   }, [onCancel, open])
@@ -38,13 +54,13 @@ export function ConfirmDialog({
         aria-labelledby="confirm-dialog-title"
       >
         <div className="flex items-start gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700">
+          <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${iconTone}`}>
             <AlertTriangle size={21} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <h2 id="confirm-dialog-title" className="text-lg font-extrabold text-[#20231f]">
-                Confirmar eliminação
+                {title}
               </h2>
               <button
                 type="button"
@@ -69,9 +85,9 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-800"
+            className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white ${buttonTone}`}
           >
-            Eliminar
+            {confirmLabel}
           </button>
         </div>
       </div>
