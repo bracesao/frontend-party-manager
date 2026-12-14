@@ -96,7 +96,7 @@ export function PaymentsPage() {
     setBusyDecisionId(payment.id)
     setError('')
     try {
-      const updated = await validatePayment(user.companyId, reservation, payment, user.userId, action)
+      const updated = await validatePayment(user.companyId, reservation, payment, action)
       setPayments((current) => current.map((item) => item.id === updated.id ? updated : item))
     } catch (err) {
       setError(getApiError(err))
@@ -207,7 +207,9 @@ export function PaymentsPage() {
         <h2 className="text-xl font-bold">Registar pagamento</h2>
         <label className="block text-sm">Reserva
           <select required value={reservationId} onChange={(event) => setReservationId(event.target.value)} className="mt-1 w-full rounded border p-2">
-            {reservations.map((item) => <option key={item.id} value={item.id}>{customerById[item.customerId] || 'Cliente'} · {money(item.totalAmount)}</option>)}
+            {reservations.map((item) => <option key={item.id} value={item.id}>
+              {customerById[item.customerId] || 'Cliente'} · {item.items.map((reservationItem) => `${reservationItem.packageName} × ${reservationItem.quantity}`).join(', ')} · {money(item.totalAmount)}
+            </option>)}
           </select>
         </label>
         <label className="block text-sm">Valor (AOA)

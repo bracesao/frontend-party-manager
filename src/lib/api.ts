@@ -486,8 +486,7 @@ export interface ReservationRecord {
   id: string;
   eventId: string;
   customerId: string;
-  packageId: string | null;
-  customPackageId: string | null;
+  items: ReservationItemRecord[];
   eventDate: string;
   eventLocation: string;
   deliveryOption: "CUSTOMER_PICKUP" | "COMPANY_DELIVERY";
@@ -498,6 +497,13 @@ export interface ReservationRecord {
     | "COMPLETED"
     | "CANCELLED";
   totalAmount: number;
+}
+
+export interface ReservationItemRecord {
+  packageId: string;
+  packageName: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 export function listReservations(companyId: string) {
@@ -511,23 +517,27 @@ export function addReservation(
   input: {
     eventId: string;
     customerId: string;
-    packageId: string;
+    items: Array<{ packageId: string; quantity: number }>;
     eventDate: string;
     eventLocation: string;
     deliveryOption: ReservationRecord["deliveryOption"];
   },
 ) {
-  const { eventId, customerId, packageId, ...body } = input;
+  const { eventId, customerId, ...body } = input;
   const payload = {
     ...body,
     eventDate: new Date(body.eventDate).toISOString(),
   };
   return api
     .post<ReservationRecord>(
-      `/companies/${companyId}/events/${eventId}/customers/${customerId}/package/${packageId}/reservations`,
+      `/companies/${companyId}/events/${eventId}/customers/${customerId}/reservations`,
       payload,
     )
     .then(({ data }) => data);
+}
+
+function reservationPath(companyId: string, reservation: ReservationRecord) {
+  return `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/reservations/${reservation.id}`;
 }
 
 export function setReservationStatus(
@@ -535,11 +545,9 @@ export function setReservationStatus(
   reservation: ReservationRecord,
   status: ReservationRecord["status"],
 ) {
-  const packageId = reservation.packageId || reservation.customPackageId;
-  if (!packageId) throw new Error("Reserva sem pacote associado.");
   return api
     .patch<ReservationRecord>(
-      `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}/status`,
+      `${reservationPath(companyId, reservation)}/status`,
       { status },
     )
     .then(({ data }) => data);
@@ -554,15 +562,13 @@ export function updateReservation(
     deliveryOption?: ReservationRecord["deliveryOption"];
   },
 ) {
-  const packageId = reservation.packageId || reservation.customPackageId;
-  if (!packageId) throw new Error("Reserva sem pacote associado.");
   const payload = {
     ...input,
     eventDate: input.eventDate ? new Date(input.eventDate).toISOString() : undefined,
   };
   return api
     .patch<ReservationRecord>(
-      `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}`,
+      reservationPath(companyId, reservation),
       payload,
     )
     .then(({ data }) => data);
@@ -572,11 +578,7 @@ export function deleteReservation(
   companyId: string,
   reservation: ReservationRecord,
 ) {
-  const packageId = reservation.packageId || reservation.customPackageId;
-  if (!packageId) throw new Error("Reserva sem pacote associado.");
-  return api.delete(
-    `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}`,
-  );
+  return api.delete(reservationPath(companyId, reservation));
 }
 
 export interface PaymentRecord {
@@ -597,10 +599,8 @@ export async function listPayments(
 ) {
   const grouped = await Promise.all(
     reservations.map(async (reservation) => {
-      const packageId = reservation.packageId || reservation.customPackageId;
-      if (!packageId) return [];
       const { data } = await api.get<PaymentRecord[]>(
-        `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}/payments`,
+        `${reservationPath(companyId, reservation)}/payments`,
       );
       return data;
     }),
@@ -613,11 +613,9 @@ export function addPayment(
   reservation: ReservationRecord,
   input: Pick<PaymentRecord, "method" | "amount" | "proofReference">,
 ) {
-  const packageId = reservation.packageId || reservation.customPackageId;
-  if (!packageId) throw new Error("Reserva sem pacote associado.");
   return api
     .post<PaymentRecord>(
-      `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}/payments`,
+      `${reservationPath(companyId, reservation)}/payments`,
       input,
     )
     .then(({ data }) => data);
@@ -627,16 +625,11 @@ export function validatePayment(
   companyId: string,
   reservation: ReservationRecord,
   payment: PaymentRecord,
-  validatorId: string,
   action: "confirm" | "reject",
 ) {
-  const packageId = reservation.packageId || reservation.customPackageId;
-  if (!packageId) throw new Error("Reserva sem pacote associado.");
   return api
     .patch<PaymentRecord>(
-      `/companies/${companyId}/events/${reservation.eventId}/customers/${reservation.customerId}/package/${packageId}/reservations/${reservation.id}/payments/${payment.id}/${action}`,
-      undefined,
-      { params: { validatorId } },
+      `${reservationPath(companyId, reservation)}/payments/${payment.id}/${action}`,
     )
     .then(({ data }) => data);
 }
