@@ -94,15 +94,9 @@ export function ReservationsPage() {
     setSelectedPackages((current) => {
       const selectedIds = new Set(current.map((item) => item.packageId))
       const availablePackage = eventPackages.find((item) => !selectedIds.has(item.id))
-      if (availablePackage) {
-        return [...current, { packageId: availablePackage.id, quantity: 1 }]
-      }
-      if (current.length) {
-        return current.map((item, index) =>
-          index === 0 ? { ...item, quantity: item.quantity + 1 } : item,
-        )
-      }
-      return eventPackages[0] ? [{ packageId: eventPackages[0].id, quantity: 1 }] : current
+      return availablePackage
+        ? [...current, { packageId: availablePackage.id, quantity: 1 }]
+        : current
     })
   }
 
@@ -317,7 +311,7 @@ export function ReservationsPage() {
         <section className="space-y-3 rounded-xl border border-emerald-900/10 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">Pacotes da reserva</h3>
-            <Button type="button" variant="outline" onClick={addPackageSelection} disabled={!eventPackages.length}>
+            <Button type="button" variant="outline" onClick={addPackageSelection} disabled={eventPackages.length <= selectedPackages.length}>
               <Plus size={15} />Adicionar pacote
             </Button>
           </div>
@@ -325,7 +319,7 @@ export function ReservationsPage() {
             const selectedIds = new Set(selectedPackages
               .filter((_, selectedIndex) => selectedIndex !== index)
               .map((item) => item.packageId))
-            return <div key={`${selection.packageId}-${index}`} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
+            return <div key={`${selection.packageId}-${index}`} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
               <label className="block text-sm font-semibold">Pacote
                 <select required value={selection.packageId} onChange={(e) => updatePackageSelection(index, { packageId: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2.5">
                   {eventPackages.filter((item) => item.id === selection.packageId || !selectedIds.has(item.id)).map((item) =>
@@ -338,7 +332,7 @@ export function ReservationsPage() {
                   <Button type="button" size="sm" variant="outline" aria-label="Diminuir quantidade do pacote" className="size-11 shrink-0 p-0" onClick={() => updatePackageSelection(index, { quantity: Math.max(1, selection.quantity - 1) })}>
                     <Minus size={18} />
                   </Button>
-                  <input required min="1" step="1" type="number" inputMode="numeric" value={selection.quantity} onChange={(e) => updatePackageSelection(index, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className="min-w-0 flex-1 rounded-lg border bg-white p-2.5 text-center" />
+                  <input required min="1" step="1" type="number" inputMode="numeric" value={selection.quantity} onChange={(e) => updatePackageSelection(index, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className="min-w-0 flex-1 appearance-none rounded-lg border bg-white p-2.5 text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                   <Button type="button" size="sm" variant="outline" aria-label="Aumentar quantidade do pacote" className="size-11 shrink-0 p-0" onClick={() => updatePackageSelection(index, { quantity: selection.quantity + 1 })}>
                     <Plus size={18} />
                   </Button>
