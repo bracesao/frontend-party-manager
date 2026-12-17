@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, CircleDollarSign, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { Calendar, CircleDollarSign, Minus, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { LoadingState } from '@/components/ui/LoadingState'
@@ -94,16 +94,38 @@ export function ReservationsPage() {
     setSelectedPackages((current) => {
       const selectedIds = new Set(current.map((item) => item.packageId))
       const availablePackage = eventPackages.find((item) => !selectedIds.has(item.id))
-      return availablePackage
-        ? [...current, { packageId: availablePackage.id, quantity: 1 }]
-        : current
+      if (availablePackage) {
+        return [...current, { packageId: availablePackage.id, quantity: 1 }]
+      }
+      if (current.length) {
+        return current.map((item, index) =>
+          index === 0 ? { ...item, quantity: item.quantity + 1 } : item,
+        )
+      }
+      return eventPackages[0] ? [{ packageId: eventPackages[0].id, quantity: 1 }] : current
     })
   }
 
   function updatePackageSelection(index: number, patch: Partial<{ packageId: string; quantity: number }>) {
-    setSelectedPackages((current) => current.map((item, itemIndex) =>
-      itemIndex === index ? { ...item, ...patch } : item,
-    ))
+    setSelectedPackages((current) => {
+      if (patch.packageId) {
+        const duplicateIndex = current.findIndex((item, itemIndex) =>
+          itemIndex !== index && item.packageId === patch.packageId,
+        )
+        if (duplicateIndex >= 0) {
+          const mergedQuantity = current[duplicateIndex].quantity + current[index].quantity
+          return current
+            .filter((_, itemIndex) => itemIndex !== index)
+            .map((item) => item.packageId === patch.packageId
+              ? { ...item, quantity: mergedQuantity }
+              : item,
+            )
+        }
+      }
+      return current.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item,
+      )
+    })
   }
 
   function removePackageSelection(index: number) {
@@ -295,7 +317,7 @@ export function ReservationsPage() {
         <section className="space-y-3 rounded-xl border border-emerald-900/10 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">Pacotes da reserva</h3>
-            <Button type="button" variant="outline" onClick={addPackageSelection} disabled={eventPackages.length <= selectedPackages.length}>
+            <Button type="button" variant="outline" onClick={addPackageSelection} disabled={!eventPackages.length}>
               <Plus size={15} />Adicionar pacote
             </Button>
           </div>
@@ -312,7 +334,15 @@ export function ReservationsPage() {
                 </select>
               </label>
               <label className="block text-sm font-semibold">Quantidade
-                <input required min="1" step="1" type="number" value={selection.quantity} onChange={(e) => updatePackageSelection(index, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className="mt-1 w-full rounded-lg border bg-white p-2.5" />
+                <div className="mt-1 flex items-center gap-2">
+                  <Button type="button" size="sm" variant="outline" aria-label="Diminuir quantidade do pacote" className="size-11 shrink-0 p-0" onClick={() => updatePackageSelection(index, { quantity: Math.max(1, selection.quantity - 1) })}>
+                    <Minus size={18} />
+                  </Button>
+                  <input required min="1" step="1" type="number" inputMode="numeric" value={selection.quantity} onChange={(e) => updatePackageSelection(index, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className="min-w-0 flex-1 rounded-lg border bg-white p-2.5 text-center" />
+                  <Button type="button" size="sm" variant="outline" aria-label="Aumentar quantidade do pacote" className="size-11 shrink-0 p-0" onClick={() => updatePackageSelection(index, { quantity: selection.quantity + 1 })}>
+                    <Plus size={18} />
+                  </Button>
+                </div>
               </label>
               <div className="flex items-end">
                 <Button type="button" size="sm" variant="danger" onClick={() => removePackageSelection(index)} disabled={selectedPackages.length <= 1} aria-label="Remover pacote">
